@@ -1,156 +1,83 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
-import PowerFilterSidebar from './components/PowerFilterSidebar';
-import MobileFilterDrawer from './components/MobileFilterDrawer';
-import MobileBottomDock from './components/MobileBottomDock';
-import PowerFragranceCard from './components/PowerFragranceCard';
-import MarketPulseBar from './components/MarketPulseBar';
-import SellerReviewsStrip from './components/SellerReviewsStrip';
-import FragranceDetailModal from './components/FragranceDetailModal';
-import ModalErrorBoundary from './components/ModalErrorBoundary';
-import SyncStatsModal from './components/SyncStatsModal';
-import AiConciergeModal from './components/AiConciergeModal';
-import CuratedSpotlightHub from './components/CuratedSpotlightHub';
-import PaginationControls from './components/PaginationControls';
-import DecantCartDrawer from './components/DecantCartDrawer';
-import DecantDesignLab from './components/DecantDesignLab';
-import { fetchInventoryPage, fetchFragranceDetail, fetchCatalogBrands, fetchInventoryCounts, fetchSyncMetadata, fetchMostPreferredFragrances, fetchMostPopularDecants } from './services/inventoryApi.js';
-import { logSearchQuery, logSessionVisit, logFragranceCardClick, logFilterApplied, logDecantTrayBuild, logHerToggle } from './lib/supabaseTelemetry';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Search,
+  Heart,
+  ShoppingBag,
+  ArrowRight,
+  ShieldCheck,
+  Truck,
+  CreditCard,
+  Sparkles,
+  SlidersHorizontal,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  Loader2,
+} from 'lucide-react';
 import { Analytics } from '@vercel/analytics/react';
-import { Sparkles, Moon, Sun, ShieldCheck, Database, RefreshCw, Loader2, Search, TrendingDown, Flame, ShoppingBag } from 'lucide-react';
+import { fetchInventoryPage, fetchCatalogBrands } from './services/inventoryApi.js';
+import StorefrontProductCard, { getProductImage } from './components/StorefrontProductCard.jsx';
+import StorefrontProductModal from './components/StorefrontProductModal.jsx';
+import StorefrontBagDrawer from './components/StorefrontBagDrawer.jsx';
 
-const COMMUNITY_SELLERS = [
-  { id: 'all', name: 'All 12 Verified Sellers' },
-  { id: 'scentverse', name: 'ScentVerse' },
-  { id: 'enigma_perfumes', name: 'Enigma Perfumes' },
-  { id: 'sovereign_scents', name: 'Sovereign Scents' },
-  { id: 'aromatic_rabbit', name: 'Aromatic Rabbit' },
-  { id: 'fragfever', name: 'FragFever' },
-  { id: 'second_theory', name: 'Second Theory' },
-  { id: 'apex_aroma', name: 'Apex Aroma' },
-  { id: 'rp_decants', name: 'RP Decants' },
-  { id: 'gryv_scents', name: 'GRYV Scents' },
-  { id: 'bluewings', name: 'Blue Wings' },
-  { id: 'iram_perfume', name: 'IRAM Perfume' },
-  { id: 'well_scented', name: 'Well Scented' }
+const COLLECTION_PILLS = [
+  { id: 'all', label: 'All Perfumes' },
+  { id: 'her', label: 'For Her' },
+  { id: 'retail', label: 'Full Bottles' },
+  { id: 'tester', label: 'Testers' },
+  { id: 'new', label: 'New Arrivals' },
+];
+
+const FEATURED_HOUSES = [
+  'All Houses',
+  'Lattafa',
+  'Armaf',
+  'Rasasi',
+  'Afnan',
+  'French Avenue',
+  'Maison Alhambra',
+  'Dior',
+  'Yves Saint Laurent',
 ];
 
 export default function App() {
-  // Theme state
-  const [isDark, setIsDark] = useState(() => {
-    try {
-      return localStorage.getItem('theme') !== 'light';
-    } catch {
-      return true;
-    }
-  });
-
-  useEffect(() => {
-    try {
-      if (isDark) {
-        document.documentElement.classList.add('dark', 'theme-night');
-        document.documentElement.classList.remove('theme-fresh');
-        localStorage.setItem('theme', 'dark');
-      } else {
-        document.documentElement.classList.remove('dark', 'theme-night');
-        document.documentElement.classList.add('theme-fresh');
-        localStorage.setItem('theme', 'light');
-      }
-    } catch (e) {}
-  }, [isDark]);
-
-  // Session attribution visit logging
-  useEffect(() => {
-    logSessionVisit();
-    try {
-      const modalParam = new URLSearchParams(window.location.search).get('modal');
-      if (modalParam) {
-        fetchFragranceDetail(modalParam).then(f => {
-          if (f) setActiveFragrance(f);
-        });
-      }
-    } catch {}
-  }, []);
-
-  // Modals state
-  const [activeFragrance, setActiveFragrance] = useState(null);
-  const [isDetailFromConcierge, setIsDetailFromConcierge] = useState(false);
-  const [syncStatsOpen, setSyncStatsOpen] = useState(false);
-  const [isAiModalOpen, setIsAiModalOpen] = useState(false);
-  const [expandedCardId, setExpandedCardId] = useState(null);
-  const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(() => {
-    try {
-      return new URLSearchParams(window.location.search).get('drawer') === 'open';
-    } catch {
-      return false;
-    }
-  });
-
-  // Search query
-  const [searchQuery, setSearchQuery] = useState(() => {
-    try {
-      return new URLSearchParams(window.location.search).get('q') || '';
-    } catch {
-      return '';
-    }
-  });
-
-  // Debounce search queries (400ms) and skip 1-character queries to prevent per-keystroke egress
-  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState(searchQuery);
-  useEffect(() => {
-    const trimmed = searchQuery.trim();
-    if (trimmed.length === 1) return; // wait for 2+ chars or clear
-    const t = setTimeout(() => setDebouncedSearchQuery(searchQuery), trimmed.length === 0 ? 0 : 400);
-    return () => clearTimeout(t);
-  }, [searchQuery]);
-
-  // Top quick filter tab: 'all' | 'drops' | 'decants' | 'testers' | 'partials' | 'under2k'
-  const [quickFilterTab, setQuickFilterTab] = useState('all');
-
-  // Explicit user override to show all catalog
-  const [showFullCatalog, setShowFullCatalog] = useState(true);
-
-  // Pagination state (24 perfumes per page for fast DOM rendering & mobile battery)
+  // Storefront state
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [activeCollection, setActiveCollection] = useState('all');
+  const [selectedBrand, setSelectedBrand] = useState('all');
+  const [maxPrice, setMaxPrice] = useState(25000);
+  const [sortBy, setSortBy] = useState('price_asc');
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(24);
+  const pageSize = 24;
 
-  // Unified Filter State
-  const [filterState, setFilterState] = useState(() => {
+  // Data state
+  const [products, setProducts] = useState([]);
+  const [totalCount, setTotalCount] = useState(452);
+  const [totalPages, setTotalPages] = useState(Math.ceil(452 / 24));
+  const [isLoading, setIsLoading] = useState(true);
+  const [brandsList, setBrandsList] = useState([]);
+
+  // Interactive UI state
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [selectedVariant, setSelectedVariant] = useState(null);
+  const [isBagOpen, setIsBagOpen] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [wishlistOnly, setWishlistOnly] = useState(false);
+
+  const [wishlist, setWishlist] = useState(() => {
     try {
-      const dealsParam = new URLSearchParams(window.location.search).get('deals');
-      const formatParam = new URLSearchParams(window.location.search).get('format');
-      return {
-        formats: formatParam ? [formatParam] : ['retail', 'tester'],
-        decantSizes: [],
-        maxBudget: 15000,
-        selectedSeller: 'fragfever',
-        selectedBrand: 'all',
-        dealsOnly: dealsParam === 'drops' ? 'drops' : null,
-        selectedDna: null,
-        selectedVibe: null,
-        feminineOnly: false,
-        sortBy: 'price_asc'
-      };
+      const saved = localStorage.getItem('fragfever_wishlist');
+      return saved ? JSON.parse(saved) : [];
     } catch {
-      return {
-        formats: ['retail', 'tester'],
-        decantSizes: [],
-        maxBudget: 15000,
-        selectedSeller: 'fragfever',
-        selectedBrand: 'all',
-        dealsOnly: null,
-        selectedDna: null,
-        selectedVibe: null,
-        feminineOnly: false,
-        sortBy: 'price_asc'
-      };
+      return [];
     }
   });
 
-  // Decant Discovery Cart / Tray State with LocalStorage Persistence
-  const [isCartOpen, setIsCartOpen] = useState(false);
-  const [decantCart, setDecantCart] = useState(() => {
+  const [bag, setBag] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem('fragseeker_decant_cart') || '[]');
+      const saved = localStorage.getItem('fragfever_bag');
+      return saved ? JSON.parse(saved) : [];
     } catch {
       return [];
     }
@@ -158,812 +85,768 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem('fragseeker_decant_cart', JSON.stringify(decantCart));
+      localStorage.setItem('fragfever_wishlist', JSON.stringify(wishlist));
     } catch {}
-    if (decantCart.length >= 2) {
-      logDecantTrayBuild(decantCart);
-    }
-  }, [decantCart]);
-
-  const handleAddToCart = (item) => {
-    setDecantCart(prev => {
-      const existingIdx = prev.findIndex(x => x.id === item.id);
-      if (existingIdx !== -1) {
-        const next = [...prev];
-        next[existingIdx] = item;
-        return next;
-      }
-      return [...prev, item];
-    });
-  };
-
-  // 1. PAGE-WISE INVENTORY STATE (Loads strictly 24 items per page on-demand)
-  const [pageItems, setPageItems] = useState([]);
-  const [totalMatching, setTotalMatching] = useState(921);
-  const [totalPages, setTotalPages] = useState(Math.ceil(921 / 24));
-  const [isLoadingPage, setIsLoadingPage] = useState(false);
-  const [spotlightDecants, setSpotlightDecants] = useState([]);
-  const [spotlightDecantDrops, setSpotlightDecantDrops] = useState([]);
-  const [spotlightDecantNew, setSpotlightDecantNew] = useState([]);
-  const [decantDropsCount, setDecantDropsCount] = useState(0);
-  const [decantNewCount, setDecantNewCount] = useState(0);
-  const [spotlightDrops, setSpotlightDrops] = useState([]);
-  const [spotlightNew, setSpotlightNew] = useState([]);
-  const [spotlightPreferred, setSpotlightPreferred] = useState([]);
-  const [dailyDiscovery, setDailyDiscovery] = useState(null);
-
-  // Live brand list loaded directly from Supabase DB, pre-sorted A-Z
-  const [brandsList, setBrandsList] = useState([]);
+  }, [wishlist]);
 
   useEffect(() => {
-    fetchCatalogBrands().then(list => {
-      if (list && list.length > 0) {
+    try {
+      localStorage.setItem('fragfever_bag', JSON.stringify(bag));
+    } catch {}
+  }, [bag]);
+
+  // Load brands once
+  useEffect(() => {
+    fetchCatalogBrands().then((list) => {
+      if (Array.isArray(list) && list.length > 0) {
         setBrandsList(list);
       }
-    }).catch(err => {
-      console.warn('Could not refresh brands from DB:', err);
     });
   }, []);
 
-  // Live verified catalog statistics and sync metadata directly from Supabase
-  const [syncMetadata, setSyncMetadata] = useState(null);
-  const [sellerCounts, setSellerCounts] = useState({});
-  const [catalogCounts, setCatalogCounts] = useState(() => ({
-    inStock: 965,
-    retail: 921,
-    decant: 808,
-    decants: 808,
-    tester: 18,
-    testers: 18,
-    partial: 1,
-    partials: 1,
-    drops: 0,
-    newArrivals: 0
-  }));
+  // Derive API filters from collection pill
+  const formats = useMemo(() => {
+    if (activeCollection === 'tester') return ['tester'];
+    if (activeCollection === 'retail') return ['retail'];
+    return ['retail', 'tester', 'partial'];
+  }, [activeCollection]);
 
+  const feminineOnly = activeCollection === 'her';
+  const dealsOnly = activeCollection === 'new' ? 'new' : null;
+
+  // Reset page when filters change
   useEffect(() => {
-    fetchInventoryCounts({
-      feminineOnly: filterState.feminineOnly,
-      seller: filterState.selectedSeller,
-      brand: filterState.selectedBrand,
-      maxBudget: filterState.maxBudget,
-      formats: filterState.formats
-    }).then(counts => {
-      if (counts) setCatalogCounts(counts);
-    }).catch(err => {
-      console.warn('Could not refresh inventory counts from DB:', err);
-    });
-  }, [filterState.feminineOnly, filterState.selectedSeller, filterState.selectedBrand, filterState.maxBudget, filterState.formats]);
+    setCurrentPage(1);
+  }, [searchQuery, activeCollection, selectedBrand, maxPrice, sortBy]);
 
+  // Fetch FragFever live inventory
   useEffect(() => {
-
-    fetchSyncMetadata().then(meta => {
-      if (meta) {
-        setSyncMetadata(meta);
-        if (meta.seller_counts) {
-          setSellerCounts(meta.seller_counts);
-        }
-      }
-    }).catch(err => {
-      console.warn('Could not refresh sync metadata from DB:', err);
-    });
-
-    // Load spotlight drops and new arrivals directly from Supabase for the spotlight hub
-    fetchInventoryPage({ dealsOnly: 'drops', page: 1, pageSize: 12 })
-      .then(res => {
-        setSpotlightDrops(res.items || []);
-        if (res.totalCount) {
-          setCatalogCounts(prev => ({ ...prev, drops: res.totalCount }));
-        }
-      })
-      .catch(e => console.warn('Spotlight drops error:', e));
-
-    fetchInventoryPage({ dealsOnly: 'new', page: 1, pageSize: 12 })
-      .then(res => {
-        setSpotlightNew(res.items || []);
-        if (res.totalCount) {
-          setCatalogCounts(prev => ({ ...prev, newArrivals: res.totalCount }));
-        }
-      })
-      .catch(e => console.warn('Spotlight new arrivals error:', e));
-
-    fetchMostPopularDecants(16)
-      .then(items => {
-        setSpotlightDecants(items || []);
-      })
-      .catch(e => console.warn('Spotlight decants error:', e));
-
-    fetchInventoryPage({ formats: ['decant'], dealsOnly: 'drops', page: 1, pageSize: 12 })
-      .then(res => {
-        setSpotlightDecantDrops(res.items || []);
-        setDecantDropsCount(res.totalCount || (res.items || []).length);
-      })
-      .catch(e => console.warn('Spotlight decant drops error:', e));
-
-    fetchInventoryPage({ formats: ['decant'], dealsOnly: 'new', page: 1, pageSize: 12 })
-      .then(res => {
-        setSpotlightDecantNew(res.items || []);
-        setDecantNewCount(res.totalCount || (res.items || []).length);
-      })
-      .catch(e => console.warn('Spotlight decant new arrivals error:', e));
-
-    fetchMostPreferredFragrances(12)
-      .then(res => {
-        setSpotlightPreferred(res || []);
-      })
-      .catch(e => console.warn('Spotlight preferred error:', e));
-  }, []);
-
-  // Compute live seller inventory count list (dynamic when filtered, otherwise sync_meta)
-  const sellersWithLiveCounts = useMemo(() => {
-    const activeCounts = catalogCounts.sellerCounts || sellerCounts || {};
-    return COMMUNITY_SELLERS.map(s => {
-      if (s.id === 'all') return s;
-      return {
-        ...s,
-        count: activeCounts[s.id] || 0
-      };
-    }).filter(s => s.id === 'all' || !catalogCounts.sellerCounts || s.count > 0);
-  }, [catalogCounts.sellerCounts, sellerCounts]);
-
-  // Fetch only the requested 24 items page-wise on demand
-  useEffect(() => {
-    let isCancelled = false;
-    setIsLoadingPage(true);
+    let active = true;
+    setIsLoading(true);
 
     fetchInventoryPage({
       page: currentPage,
       pageSize,
-      search: debouncedSearchQuery,
-      seller: filterState.selectedSeller,
-      brand: filterState.selectedBrand,
-      formats: filterState.formats,
-      decantSizes: filterState.decantSizes || [],
-      maxBudget: filterState.maxBudget,
-      sortBy: filterState.sortBy,
-      dealsOnly: filterState.dealsOnly,
-      feminineOnly: filterState.feminineOnly
-    }).then(res => {
-      if (!isCancelled) {
-        setPageItems(res.items);
-        setTotalMatching(res.totalCount);
-        setTotalPages(res.totalPages);
-        setIsLoadingPage(false);
-      }
-    }).catch(err => {
-      if (!isCancelled) {
-        setIsLoadingPage(false);
-      }
-    });
+      search: searchQuery,
+      seller: 'fragfever',
+      brand: selectedBrand,
+      formats,
+      maxBudget: maxPrice,
+      sortBy,
+      dealsOnly,
+      feminineOnly,
+    })
+      .then((res) => {
+        if (!active) return;
+        setProducts(res?.items || []);
+        setTotalCount(res?.totalCount ?? (res?.items?.length || 0));
+        setTotalPages(res?.totalPages || 1);
+      })
+      .catch(() => {
+        if (!active) return;
+        setProducts([]);
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
 
     return () => {
-      isCancelled = true;
+      active = false;
     };
-  }, [currentPage, pageSize, debouncedSearchQuery, filterState]);
+  }, [currentPage, searchQuery, selectedBrand, formats, maxPrice, sortBy, dealsOnly, feminineOnly]);
 
-  // Reset page to 1 whenever search, filter, or catalog mode changes
-  const prevFilterDepsRef = useRef({ searchQuery, filterState, showFullCatalog });
-  useEffect(() => {
-    const prev = prevFilterDepsRef.current;
-    if (prev.searchQuery !== searchQuery || prev.filterState !== filterState || prev.showFullCatalog !== showFullCatalog) {
-      prevFilterDepsRef.current = { searchQuery, filterState, showFullCatalog };
-      if (currentPage !== 1) {
-        setCurrentPage(1);
-      }
-    }
-  }, [searchQuery, filterState, showFullCatalog, currentPage]);
+  const displayedProducts = useMemo(() => {
+    if (!wishlistOnly) return products;
+    return products.filter((p) => wishlist.includes(p.id));
+  }, [products, wishlistOnly, wishlist]);
 
-  // Debounced search query telemetry
-  useEffect(() => {
-    if (searchQuery.trim().length >= 2) {
-      const t = setTimeout(() => {
-        logSearchQuery(searchQuery.trim(), totalMatching);
-      }, 1500);
-      return () => clearTimeout(t);
-    }
-  }, [searchQuery, totalMatching]);
+  const heroImages = useMemo(() => {
+    return products
+      .map((p) => getProductImage(p))
+      .filter(Boolean)
+      .slice(0, 3);
+  }, [products]);
 
-  const resetAllFilters = () => {
-    setSearchQuery('');
-    setQuickFilterTab('all');
-    setShowFullCatalog(false);
-    setCurrentPage(1);
-    setFilterState({
-      formats: ['retail', 'tester'],
-      decantSizes: [],
-      maxBudget: 15000,
-      selectedSeller: 'fragfever',
-      selectedBrand: 'all',
-      dealsOnly: null,
-      selectedDna: null,
-      selectedVibe: null,
-      feminineOnly: false,
-      sortBy: 'price_asc'
-    });
+  const bagItemCount = useMemo(
+    () => bag.reduce((sum, item) => sum + (Number(item.quantity) || 1), 0),
+    [bag]
+  );
+
+  const handleToggleWishlist = (id) => {
+    setWishlist((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
   };
 
-  // Determine whether we are in the curated landing state (Both Bottles Mode and Decants Mode open in Curated Highlights)
-  const isUnfiltered = useMemo(() => {
-    if (showFullCatalog || searchQuery.trim()) return false;
-    if (filterState.selectedSeller !== 'all' || (filterState.selectedBrand && filterState.selectedBrand !== 'all')) return false;
-    if (filterState.dealsOnly || filterState.selectedDna || filterState.selectedVibe || filterState.feminineOnly || filterState.maxBudget < 15000) return false;
+  const handleAddToBag = (newItem, openDrawer = true) => {
+    setBag((prev) => {
+      const idx = prev.findIndex((x) => x.id === newItem.id);
+      if (idx !== -1) {
+        const next = [...prev];
+        next[idx] = {
+          ...next[idx],
+          quantity: (Number(next[idx].quantity) || 1) + (Number(newItem.quantity) || 1),
+        };
+        return next;
+      }
+      return [...prev, { ...newItem, quantity: Number(newItem.quantity) || 1 }];
+    });
+    if (openDrawer) setIsBagOpen(true);
+  };
 
-    // Both Full Bottles Mode (default) and Show Decants Only Mode open in Curated Highlights
-    const isBottleMode = !filterState.formats.includes('decant');
-    const isDecantMode = filterState.formats.length === 1 && filterState.formats[0] === 'decant';
-
-    return isBottleMode || isDecantMode;
-  }, [showFullCatalog, searchQuery, filterState]);
-
-  // Debounced catalog filter telemetry (captures applied formats, budget, seller, brand, vibe, DNA, sort, tabs)
-  useEffect(() => {
-    if (!isUnfiltered || quickFilterTab !== 'all') {
-      logFilterApplied({
-        formats: filterState.formats,
-        decantSizes: filterState.decantSizes,
-        maxBudget: filterState.maxBudget,
-        seller: filterState.selectedSeller,
-        brand: filterState.selectedBrand,
-        sortBy: filterState.sortBy,
-        dealsOnly: filterState.dealsOnly,
-        selectedDna: filterState.selectedDna,
-        selectedVibe: filterState.selectedVibe,
-        feminineOnly: filterState.feminineOnly,
-        quickFilterTab: quickFilterTab,
-        resultsCount: totalMatching
-      });
+  const handleUpdateQty = (id, qty) => {
+    if (qty <= 0) {
+      setBag((prev) => prev.filter((x) => x.id !== id));
+      return;
     }
-  }, [filterState, quickFilterTab, isUnfiltered, totalMatching]);
+    setBag((prev) => prev.map((x) => (x.id === id ? { ...x, quantity: qty } : x)));
+  };
 
-  // Active filter count for mobile badge
-  const activeFiltersCount = useMemo(() => {
-    let count = 0;
-    if (filterState.formats.length > 0 && filterState.formats.length < 4) {
-      count += filterState.formats.length;
-    }
-    if (filterState.maxBudget < 15000) count++;
-    if (filterState.selectedSeller !== 'all') count++;
-    if (filterState.selectedBrand && filterState.selectedBrand !== 'all') count++;
-    if (filterState.dealsOnly) count++;
-    if (filterState.feminineOnly) count++;
-    if (filterState.selectedDna) count++;
-    if (filterState.selectedVibe) count++;
-    if (filterState.decantSizes && filterState.decantSizes.length > 0) count += filterState.decantSizes.length;
-    return count;
-  }, [filterState]);
+  const handleRemoveBagItem = (id) => {
+    setBag((prev) => prev.filter((x) => x.id !== id));
+  };
 
-  const [showDecantLab, setShowDecantLab] = useState(() => {
-    try {
-      return new URLSearchParams(window.location.search).get('decant_lab') === '1';
-    } catch {
-      return false;
-    }
-  });
+  const scrollToCatalog = () => {
+    const el = document.getElementById('fragfever-catalog');
+    if (el) el.scrollIntoView({ behavior: 'smooth' });
+  };
 
-  if (showDecantLab) {
-    return (
-      <div className="min-h-screen w-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans">
-        <DecantDesignLab
-          onExit={() => {
-            setShowDecantLab(false);
-            const url = new URL(window.location.href);
-            url.searchParams.delete('decant_lab');
-            window.history.replaceState({}, '', url.toString());
-          }}
-        />
-      </div>
-    );
-  }
+  const selectCollectionAndScroll = (collectionId) => {
+    setWishlistOnly(false);
+    setActiveCollection(collectionId);
+    scrollToCatalog();
+  };
 
   return (
     <div
-      data-feminine={filterState.feminineOnly ? 'true' : 'false'}
-      className={`min-h-screen w-full max-w-full overflow-x-hidden font-sans transition-colors duration-300 ${
-        filterState.feminineOnly
-          ? 'bg-gradient-to-br from-pink-100/75 via-rose-50 to-pink-50/70 dark:bg-none dark:bg-[#0B0D14] text-slate-900 dark:text-slate-100'
-          : 'bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100'
-      }`}
-      style={filterState.feminineOnly && isDark ? {
-        backgroundImage: 'radial-gradient(ellipse 95% 58% at 50% 0%, rgba(236, 72, 153, 0.30), rgba(219, 39, 119, 0.12) 45%, transparent 75%)'
-      } : undefined}
+      style={{ fontFamily: "'Plus Jakarta Sans', -apple-system, sans-serif" }}
+      className="min-h-screen bg-[#FAF8F5] text-[#181412] flex flex-col"
     >
-      {filterState.feminineOnly && (
-        <style>{`
-          html:not(.dark) [data-feminine="true"] .bg-white {
-            background-color: #fff4f9 !important;
-            border-color: rgba(244, 114, 182, 0.38) !important;
-          }
-          html.dark [data-feminine="true"] .dark\\:bg-\\[\\#12141C\\] {
-            background-color: rgba(24, 18, 28, 0.94) !important;
-            border-color: rgba(244, 114, 182, 0.35) !important;
-            box-shadow: 0 0 0 1px rgba(236, 72, 153, 0.08), 0 8px 24px -12px rgba(236, 72, 153, 0.18) !important;
-          }
-          html.dark [data-feminine="true"] .dark\\:bg-slate-900,
-          html.dark [data-feminine="true"] .dark\\:bg-\\[\\#181B26\\] {
-            border-color: rgba(244, 114, 182, 0.28) !important;
-          }
-        `}</style>
-      )}
+      {/* 1. TOP ANNOUNCEMENT BAR */}
+      <div className="bg-[#181412] text-[#F5EFE6] text-[11px] tracking-wider uppercase py-2 px-4 text-center font-medium">
+        100% Authentic Perfumes • Express Pan-India Dispatch • Direct Shopify Checkout
+      </div>
 
-      {/* GLOBAL NAVIGATION HEADER */}
-      <header className={`sticky top-0 z-40 w-full backdrop-blur-md border-b shadow-2xs transition-colors duration-300 ${
-        filterState.feminineOnly
-          ? 'bg-pink-100/80 dark:bg-[#120E18]/90 border-pink-300/60 dark:border-pink-500/35'
-          : 'bg-white/90 dark:bg-slate-900/90 border-slate-200 dark:border-slate-800'
-      }`}>
-        <div className="w-full px-3 sm:px-5 h-16 flex items-center justify-between gap-2 sm:gap-3">
-          
-          {/* Logo & Platform Title */}
-          <div className="flex items-center gap-1.5 sm:gap-3 cursor-pointer min-w-0 shrink-0" onClick={resetAllFilters}>
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-[#0B1223] shadow-xs border border-slate-200/80 dark:border-zinc-800 flex items-center justify-center overflow-hidden p-0 transition-transform hover:scale-105 shrink-0">
-              <img 
-                src="/favicon.png" 
-                alt="FragSeeker Icon" 
-                className="w-full h-full object-cover"
-              />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-heading font-bold text-sm sm:text-lg tracking-tight text-slate-900 dark:text-white">
-                  FragFever
-                </span>
-                <span className="hidden sm:inline text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 font-medium">
-                  Shopify Checkout
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono hidden sm:block">
-                FragFever Official Storefront • Authentic Perfumes &amp; Decants
-              </p>
-            </div>
-          </div>
-
-          {/* Right Action Controls */}
-          <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
-
-            {/* Feminine Switch (>=45% Female + Pink UI Tint) */}
+      {/* 2. STICKY EDITORIAL HEADER */}
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#EAE5DC]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          {/* Left Nav Links (Desktop) */}
+          <nav className="hidden lg:flex items-center gap-6 text-xs font-medium uppercase tracking-wider text-[#4A443C]">
             <button
               type="button"
-              role="switch"
-              aria-checked={filterState.feminineOnly}
-              onClick={() => {
-                const next = !filterState.feminineOnly;
-                logHerToggle('header', next);
-                setFilterState(prev => ({ ...prev, feminineOnly: next }));
-                setShowFullCatalog(false);
-              }}
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-mono font-semibold transition-all cursor-pointer ${
-                filterState.feminineOnly
-                  ? 'border-pink-400 dark:border-pink-500/80 bg-pink-500/20 text-pink-700 dark:text-pink-300 shadow-xs'
-                  : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-pink-300'
+              onClick={() => selectCollectionAndScroll('all')}
+              className={`hover:text-[#6D1A2B] transition-colors cursor-pointer ${
+                activeCollection === 'all' && !wishlistOnly ? 'text-[#6D1A2B] font-semibold' : ''
               }`}
-              title="Show feminine-leaning perfumes (45%+ Female) with pink UI tint"
             >
-              <span className="text-pink-500 font-bold">♀</span>
-              <span className="hidden sm:inline">Her</span>
-              <span className={`w-6 h-3.5 rounded-full p-0.5 transition-colors flex items-center ${
-                filterState.feminineOnly ? 'bg-pink-500 justify-end' : 'bg-slate-300 dark:bg-slate-700 justify-start'
-              }`}>
-                <span className="w-2.5 h-2.5 rounded-full bg-white shadow-2xs" />
-              </span>
+              Shop All
             </button>
-            
-            {/* Decant Tray Cart Button */}
             <button
-              onClick={() => setIsCartOpen(true)}
-              className="flex items-center gap-1.5 px-2 sm:px-3 py-2 sm:py-1.5 rounded-xl border border-sky-500/30 bg-sky-500/10 hover:bg-sky-500/20 text-xs font-mono font-medium text-sky-700 dark:text-sky-300 transition-all shadow-xs cursor-pointer relative"
-              title="Open Decant Discovery Tray"
+              type="button"
+              onClick={() => selectCollectionAndScroll('her')}
+              className={`hover:text-[#6D1A2B] transition-colors cursor-pointer ${
+                activeCollection === 'her' ? 'text-[#6D1A2B] font-semibold' : ''
+              }`}
             >
-              <ShoppingBag className="w-3.5 h-3.5 text-sky-500" />
-              <span className="hidden sm:inline">Cart</span>
-              {decantCart.length > 0 && (
-                <span className="w-4 h-4 rounded-full bg-sky-700 text-white text-[10px] font-bold flex items-center justify-center font-mono">
-                  {decantCart.length}
+              For Her
+            </button>
+            <button
+              type="button"
+              onClick={() => selectCollectionAndScroll('tester')}
+              className={`hover:text-[#6D1A2B] transition-colors cursor-pointer ${
+                activeCollection === 'tester' ? 'text-[#6D1A2B] font-semibold' : ''
+              }`}
+            >
+              Testers
+            </button>
+            <button
+              type="button"
+              onClick={() => selectCollectionAndScroll('new')}
+              className={`hover:text-[#6D1A2B] transition-colors cursor-pointer ${
+                activeCollection === 'new' ? 'text-[#6D1A2B] font-semibold' : ''
+              }`}
+            >
+              New Arrivals
+            </button>
+          </nav>
+
+          {/* Center Wordmark */}
+          <button
+            type="button"
+            onClick={() => {
+              setSearchQuery('');
+              setSelectedBrand('all');
+              setActiveCollection('all');
+              setWishlistOnly(false);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
+            className="text-2xl sm:text-3xl font-bold tracking-[0.2em] text-[#181412] uppercase cursor-pointer"
+          >
+            FRAGFEVER
+          </button>
+
+          {/* Right Utilities */}
+          <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={() => setSearchOpen((v) => !v)}
+              aria-label="Toggle search"
+              className="p-2 rounded-full hover:bg-[#F3EFE6] text-[#181412] transition-colors cursor-pointer"
+            >
+              <Search className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setWishlistOnly((v) => !v);
+                scrollToCatalog();
+              }}
+              aria-label="Wishlist"
+              className={`relative p-2 rounded-full hover:bg-[#F3EFE6] transition-colors cursor-pointer ${
+                wishlistOnly ? 'bg-[#6D1A2B]/10 text-[#6D1A2B]' : 'text-[#181412]'
+              }`}
+            >
+              <Heart className={`w-4 h-4 ${wishlistOnly ? 'fill-[#6D1A2B]' : ''}`} />
+              {wishlist.length > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#181412] text-white text-[10px] font-bold flex items-center justify-center">
+                  {wishlist.length}
                 </span>
               )}
             </button>
 
-            {/* Ask Khushboo AI Button */}
             <button
-              onClick={() => setIsAiModalOpen(true)}
-              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-xs font-mono font-medium text-slate-800 dark:text-zinc-200 transition-all shadow-xs"
-              title="Ask Khushboo — AI Fragrance Sommelier"
+              type="button"
+              onClick={() => setIsBagOpen(true)}
+              aria-label="Open bag"
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#181412] hover:bg-[#6D1A2B] text-white text-xs font-semibold transition-colors cursor-pointer"
             >
-              <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-              <span className="hidden sm:inline">Ask Khushboo</span>
-              <span className="sm:hidden">Khushboo</span>
+              <ShoppingBag className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Bag</span>
+              <span className="px-1.5 py-0.2 rounded-full bg-white/20 text-[11px]">
+                {bagItemCount}
+              </span>
             </button>
-
-            {/* Sync Meta Stats Button */}
-            <button
-              onClick={() => setSyncStatsOpen(true)}
-              className="flex items-center gap-1.5 px-2 sm:px-3 py-2 sm:py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-cyan-400 bg-slate-50 dark:bg-slate-900 text-xs font-mono text-slate-700 dark:text-slate-300 transition-colors shadow-2xs"
-              title="View live catalog sync status"
-            >
-              <Database className="w-3.5 h-3.5 text-cyan-500" />
-              <span className="hidden md:inline">{syncMetadata?.sellers_active || 12} Sellers Synced</span>
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
-            </button>
-
-            {/* Dark / Light Mode Toggle */}
-            <button
-              onClick={() => setIsDark(!isDark)}
-              className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
-              title="Toggle theme"
-            >
-              {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-700" />}
-            </button>
-
           </div>
-
         </div>
+
+        {/* Expandable Search Bar */}
+        {searchOpen && (
+          <div className="border-t border-[#EAE5DC] bg-[#FCFBF8] px-4 py-3">
+            <div className="max-w-2xl mx-auto relative flex items-center">
+              <Search className="w-4 h-4 text-[#7A7267] absolute left-3.5" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search perfumes, houses, notes (e.g. Khamrah, Armaf, Oud)..."
+                autoFocus
+                className="w-full pl-10 pr-10 py-2.5 rounded-lg bg-white border border-[#DCD5C9] text-sm text-[#181412] placeholder-[#8B8275] focus:outline-none focus:border-[#6D1A2B]"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-3 text-[#7A7267] hover:text-[#181412] cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </header>
 
-      {/* MAIN PAGE WRAPPER */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-7 pb-24 md:pb-8 w-full max-w-full min-w-0">
+      {/* 3. EDITORIAL LUXURY HERO */}
+      <section className="relative bg-gradient-to-br from-[#231216] via-[#1A1312] to-[#2C1A1D] text-white overflow-hidden">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-7 space-y-5">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] uppercase tracking-[0.16em] text-[#E6CFA0]">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Curated Fragrance House</span>
+            </div>
 
-        {/* Reddit Seller Trust & Reviews Bar */}
-        <SellerReviewsStrip />
+            <h1
+              style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
+              className="text-4xl sm:text-5xl lg:text-6xl font-semibold leading-[1.08] tracking-tight"
+            >
+              Signature Scents,{' '}
+              <span className="italic font-normal text-[#E6CFA0]">Delivered Authentic.</span>
+            </h1>
 
-        {/* Search, Lenses & Sorting Bar */}
-        <MarketPulseBar
-          searchQuery={searchQuery}
-          setSearchQuery={(q) => {
-            setSearchQuery(q);
-            if (q.trim()) setShowFullCatalog(false);
-          }}
-          filterState={filterState}
-          setFilterState={(updater) => {
-            setFilterState(updater);
-            setShowFullCatalog(false);
-          }}
-          onResetFilters={resetAllFilters}
-          totalMatching={totalMatching}
-          quickFilterTab={quickFilterTab}
-          setQuickFilterTab={setQuickFilterTab}
-          counts={catalogCounts}
-          isCuratedActive={isUnfiltered}
-          onShowAll={() => setShowFullCatalog(true)}
-        />
+            <p className="text-sm sm:text-base text-[#D7CFC4] max-w-xl leading-relaxed">
+              Explore FragFever&apos;s ready-to-ship collection of authentic Middle Eastern icons, designer classics, and sealed testers — backed by secure Shopify checkout.
+            </p>
 
-        {/* 2-Column Responsive Layout: Power Rail Sidebar + Card Grid */}
-        <div className="flex flex-col md:flex-row items-start gap-0 md:gap-6 w-full max-w-full min-w-0">
-          
-          {/* DESKTOP POWER FILTER RAIL */}
-          <PowerFilterSidebar
-            filterState={filterState}
-            setFilterState={(updater) => {
-              setFilterState(updater);
-              setShowFullCatalog(false);
-            }}
-            onResetFilters={resetAllFilters}
-            counts={catalogCounts}
-            sellers={sellersWithLiveCounts.filter(s => s.id !== 'all')}
-            brands={catalogCounts.brands || brandsList}
-          />
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => selectCollectionAndScroll('all')}
+                className="px-6 py-3 rounded-lg bg-[#E6CFA0] hover:bg-[#D8BC83] text-[#181412] text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 transition-colors cursor-pointer"
+              >
+                <span>Shop Collection</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
 
-          {/* MAIN FRAGRANCE CONTENT STREAM */}
-          <div className="flex-1 min-w-0">
-            {isUnfiltered ? (
-              <CuratedSpotlightHub
-                decants={spotlightDecants}
-                decantPriceDrops={spotlightDecantDrops}
-                decantNewArrivals={spotlightDecantNew}
-                totalDecantDropsCount={decantDropsCount}
-                totalDecantNewCount={decantNewCount}
-                totalDecantsCount={catalogCounts.decants || 1783}
-                priceDrops={spotlightDrops}
-                newArrivals={spotlightNew}
-                preferred={spotlightPreferred}
-                dailyDiscovery={dailyDiscovery}
-                totalDropsCount={catalogCounts.drops || 23}
-                totalNewArrivalsCount={catalogCounts.newArrivals || 17}
-                catalogCount={catalogCounts.inStock || 965}
-                selectedFormats={filterState.formats}
-                selectedDecantSizes={filterState.decantSizes}
-                isDecantMode={filterState.formats.length === 1 && filterState.formats[0] === 'decant'}
-                onAddToCart={handleAddToCart}
-                onSelectFragrance={async (selected) => {
-                  setActiveFragrance(selected);
-                  if (selected) {
-                    logFragranceCardClick({
-                      fragranceName: selected.name,
-                      brand: selected.brand,
-                      price: selected.community_price || selected.price,
-                      format: selected.format || (selected.has_decants && !selected.in_seller_stock ? 'decant' : 'bottle'),
-                      placement: selected._fromDiscovery ? 'daily_discovery' : 'catalog'
-                    });
-                  }
-                  const detail = await fetchFragranceDetail(selected.id);
-                  if (detail) setActiveFragrance(detail);
-                }}
-                onApplyFilter={(newFilter) => {
-                  setFilterState(prev => ({ ...prev, ...newFilter }));
-                  setShowFullCatalog(true);
-                }}
-                expandedCardId={expandedCardId}
-                onToggleExpand={(id) => setExpandedCardId(prev => prev === id ? null : id)}
-                sellers={sellersWithLiveCounts.filter(s => s.id !== 'all')}
-                onShowAll={() => setShowFullCatalog(true)}
-              />
-            ) : !isLoadingPage && pageItems.length === 0 ? (
-              <div className="text-center py-16 bg-white dark:bg-slate-900/60 rounded-3xl border border-slate-200 dark:border-slate-800 p-8 space-y-4">
-                <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-zinc-800 text-slate-500 mx-auto flex items-center justify-center font-mono">
-                  {filterState.dealsOnly === 'drops' ? (
-                    <TrendingDown className="w-6 h-6 text-emerald-500" />
-                  ) : filterState.dealsOnly === 'preferred' ? (
-                    <Flame className="w-6 h-6 text-amber-500" />
-                  ) : filterState.dealsOnly === 'new' ? (
-                    <Sparkles className="w-6 h-6 text-amber-500" />
-                  ) : (
-                    <Search className="w-6 h-6 text-slate-400" />
-                  )}
-                </div>
-                <div>
-                  <h3 className="font-heading font-bold text-lg text-slate-800 dark:text-slate-200">
-                    {filterState.dealsOnly === 'drops'
-                      ? 'No Active Price Drops Right Now'
-                      : filterState.dealsOnly === 'new'
-                      ? 'No New Arrivals in the Last 4 Days'
-                      : 'No matching fragrances found'}
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
-                    {filterState.dealsOnly === 'drops'
-                      ? 'All community seller price sheets are currently at their baseline rates. Active drops are flagged automatically whenever sellers update their sheets!'
-                      : filterState.dealsOnly === 'new'
-                      ? 'The catalog strictly adheres to the 4-day rolling window for new stock. As soon as sellers release new sheets, fresh arrivals will appear here!'
-                      : 'Try relaxing your budget, clearing specific seller filters, or searching for a broader fragrance term.'}
-                  </p>
-                </div>
+              <button
+                type="button"
+                onClick={() => selectCollectionAndScroll('her')}
+                className="px-6 py-3 rounded-lg border border-white/30 hover:border-white text-white text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+              >
+                Shop For Her
+              </button>
+            </div>
+          </div>
+
+          {/* Right: Real Bottle Trio Showcase */}
+          <div className="lg:col-span-5 grid grid-cols-3 gap-3 items-end">
+            {(heroImages.length > 0 ? heroImages : [null, null, null]).map((src, i) => (
+              <div
+                key={i}
+                className={`rounded-2xl bg-white/95 p-3 sm:p-4 flex items-center justify-center shadow-xl ${
+                  i === 1 ? 'h-48 sm:h-60 -translate-y-2' : 'h-40 sm:h-52'
+                }`}
+              >
+                {src ? (
+                  <img src={src} alt="Featured perfume" className="w-full h-full object-contain" />
+                ) : (
+                  <div className="w-12 h-12 rounded-full bg-[#F3EFE6]" />
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Trust Strip */}
+        <div className="bg-[#140D0E]/80 border-t border-white/10">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 grid grid-cols-2 sm:grid-cols-4 gap-3 text-[11px] uppercase tracking-wider text-[#E6DDD0]">
+            <div className="flex items-center justify-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-[#E6CFA0]" />
+              <span>100% Authentic Bottles</span>
+            </div>
+            <div className="flex items-center justify-center gap-2">
+              <Truck className="w-4 h-4 text-[#E6CFA0]" />
+              <span>24–48 Hr Pan-India Dispatch</span>
+            </div>
+            <div className="flex items-center justify-center gap-2">
+              <CreditCard className="w-4 h-4 text-[#E6CFA0]" />
+              <span>Shopify Secure Checkout</span>
+            </div>
+            <div className="flex items-center justify-center gap-2">
+              <Sparkles className="w-4 h-4 text-[#E6CFA0]" />
+              <span>{totalCount} In-Stock Fragrances</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. SHOP FOR HIM / FOR HER SPLIT CARDS */}
+      <section className="max-w-7xl mx-auto w-full px-4 sm:px-6 pt-10 pb-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <button
+            type="button"
+            onClick={() => selectCollectionAndScroll('all')}
+            className="group text-left p-6 sm:p-8 rounded-2xl bg-[#EFEAE0] hover:bg-[#E7E0D2] border border-[#E2DDD3] transition-colors flex items-center justify-between cursor-pointer"
+          >
+            <div>
+              <div className="text-[11px] uppercase tracking-[0.16em] text-[#6D1A2B] font-semibold">
+                Curated Edit
+              </div>
+              <h2
+                style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
+                className="text-2xl sm:text-3xl font-semibold text-[#181412] mt-1"
+              >
+                Signature &amp; Woody Icons
+              </h2>
+              <p className="text-xs text-[#5E574E] mt-1">
+                Oud, amber, spicy &amp; fresh designer staples
+              </p>
+            </div>
+            <ArrowRight className="w-5 h-5 text-[#181412] group-hover:translate-x-1 transition-transform" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => selectCollectionAndScroll('her')}
+            className="group text-left p-6 sm:p-8 rounded-2xl bg-[#F6ECEE] hover:bg-[#EFE0E3] border border-[#EBD8DC] transition-colors flex items-center justify-between cursor-pointer"
+          >
+            <div>
+              <div className="text-[11px] uppercase tracking-[0.16em] text-[#6D1A2B] font-semibold">
+                Women&apos;s Edit
+              </div>
+              <h2
+                style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
+                className="text-2xl sm:text-3xl font-semibold text-[#181412] mt-1"
+              >
+                Shop For Her
+              </h2>
+              <p className="text-xs text-[#5E574E] mt-1">
+                Floral, vanilla, gourmand &amp; musky favourites
+              </p>
+            </div>
+            <ArrowRight className="w-5 h-5 text-[#6D1A2B] group-hover:translate-x-1 transition-transform" />
+          </button>
+        </div>
+      </section>
+
+      {/* 5. COLLECTION & HOUSE PILLS + MAIN CATALOG */}
+      <main id="fragfever-catalog" className="max-w-7xl mx-auto w-full px-4 sm:px-6 py-8 flex-1 space-y-6">
+        {/* Horizontal Pill Bars (Whiff Culture style) */}
+        <div className="space-y-3">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+            {COLLECTION_PILLS.map((pill) => {
+              const active = activeCollection === pill.id && !wishlistOnly;
+              return (
                 <button
-                  onClick={resetAllFilters}
-                  className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white dark:bg-zinc-100 dark:hover:bg-zinc-200 dark:text-slate-950 font-mono text-xs font-medium transition-all shadow-xs cursor-pointer"
+                  key={pill.id}
+                  type="button"
+                  onClick={() => {
+                    setWishlistOnly(false);
+                    setActiveCollection(pill.id);
+                  }}
+                  className={`px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[#181412] text-white'
+                      : 'bg-[#EFEAE0] text-[#4A443C] hover:bg-[#E4DDD0]'
+                  }`}
                 >
-                  {filterState.formats.length === 1 && filterState.formats[0] === 'decant' ? 'Back to Decants' : 'Back to Full Bottles and Testers'}
+                  {pill.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+            {FEATURED_HOUSES.map((house) => {
+              const value = house === 'All Houses' ? 'all' : house;
+              const active = selectedBrand === value;
+              return (
+                <button
+                  key={house}
+                  type="button"
+                  onClick={() => setSelectedBrand(value)}
+                  className={`px-3.5 py-1.5 rounded-full text-[11px] font-medium whitespace-nowrap border transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[#6D1A2B] text-white border-[#6D1A2B]'
+                      : 'bg-white text-[#4A443C] border-[#E2DDD3] hover:border-[#181412]'
+                  }`}
+                >
+                  {house}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Results Toolbar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 py-3 border-y border-[#EAE5DC]">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen((v) => !v)}
+              className="lg:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#D8D2C5] bg-white text-xs font-semibold cursor-pointer"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>Filters</span>
+            </button>
+            <p className="text-xs sm:text-sm text-[#5E574E]">
+              {wishlistOnly ? (
+                <>Showing <strong className="text-[#181412]">{displayedProducts.length}</strong> wishlisted fragrances</>
+              ) : (
+                <>Showing <strong className="text-[#181412]">{totalCount}</strong> fragrances</>
+              )}
+              {selectedBrand !== 'all' ? ` in ${selectedBrand}` : ''}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <label htmlFor="sort-select" className="text-xs text-[#7A7267]">
+              Sort by
+            </label>
+            <select
+              id="sort-select"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="px-3 py-1.5 rounded-lg border border-[#DCD5C9] bg-white text-xs font-medium text-[#181412] focus:outline-none focus:border-[#6D1A2B] cursor-pointer"
+            >
+              <option value="price_asc">Price: Low to High</option>
+              <option value="price_desc">Price: High to Low</option>
+              <option value="rating_desc">Highest Rated</option>
+              <option value="newest">New Arrivals</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Sidebar + Product Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* Left Filter Sidebar */}
+          <aside
+            className={`lg:col-span-3 space-y-6 bg-white p-5 rounded-xl border border-[#EAE5DC] ${
+              mobileFiltersOpen ? 'block' : 'hidden lg:block'
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#181412]">
+                Refine Collection
+              </h3>
+              {(selectedBrand !== 'all' || activeCollection !== 'all' || maxPrice < 25000 || searchQuery) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setSelectedBrand('all');
+                    setActiveCollection('all');
+                    setMaxPrice(25000);
+                    setWishlistOnly(false);
+                  }}
+                  className="text-[11px] text-[#6D1A2B] hover:underline cursor-pointer"
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+
+            {/* Search inside sidebar */}
+            <div className="space-y-2">
+              <label className="text-xs font-semibold text-[#4A443C]">Search</label>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Perfume or brand..."
+                className="w-full px-3 py-2 rounded-lg border border-[#E2DDD3] bg-[#FAF8F5] text-xs text-[#181412] focus:outline-none focus:border-[#6D1A2B]"
+              />
+            </div>
+
+            {/* Format */}
+            <div className="space-y-2">
+              <div className="text-xs font-semibold text-[#4A443C]">Format</div>
+              <div className="space-y-1.5 text-xs">
+                {[
+                  { id: 'all', label: 'All Bottles & Testers' },
+                  { id: 'retail', label: 'Full Retail Bottles' },
+                  { id: 'tester', label: 'Tester Units' },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setActiveCollection(opt.id)}
+                    className={`w-full text-left px-3 py-2 rounded-lg transition-colors cursor-pointer ${
+                      activeCollection === opt.id
+                        ? 'bg-[#6D1A2B]/10 text-[#6D1A2B] font-semibold'
+                        : 'hover:bg-[#FAF8F5] text-[#4A443C]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Brand Dropdown */}
+            <div className="space-y-2">
+              <label className="text-xs font-semibold text-[#4A443C]">Perfume House</label>
+              <select
+                value={selectedBrand}
+                onChange={(e) => setSelectedBrand(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg border border-[#E2DDD3] bg-[#FAF8F5] text-xs text-[#181412] focus:outline-none focus:border-[#6D1A2B] cursor-pointer"
+              >
+                <option value="all">All Houses</option>
+                {brandsList.map((b) => {
+                  const brandName = typeof b === 'string' ? b : b?.name;
+                  if (!brandName) return null;
+                  return (
+                    <option key={brandName} value={brandName}>
+                      {brandName}
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+
+            {/* Max Price Slider */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-[#4A443C]">Max Price</span>
+                <span className="font-bold text-[#181412]">₹{maxPrice.toLocaleString('en-IN')}</span>
+              </div>
+              <input
+                type="range"
+                min={500}
+                max={25000}
+                step={500}
+                value={maxPrice}
+                onChange={(e) => setMaxPrice(Number(e.target.value))}
+                className="w-full accent-[#6D1A2B] cursor-pointer"
+              />
+            </div>
+          </aside>
+
+          {/* Product Grid */}
+          <div className="lg:col-span-9 space-y-6">
+            {isLoading ? (
+              <div className="py-24 flex flex-col items-center justify-center gap-3 text-[#7A7267]">
+                <Loader2 className="w-7 h-7 animate-spin text-[#6D1A2B]" />
+                <span className="text-xs uppercase tracking-wider">Loading FragFever Vault...</span>
+              </div>
+            ) : displayedProducts.length === 0 ? (
+              <div className="py-20 text-center bg-white rounded-2xl border border-[#EAE5DC] space-y-3">
+                <p
+                  style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
+                  className="text-2xl font-semibold text-[#181412]"
+                >
+                  No fragrances matched your selection
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setSelectedBrand('all');
+                    setActiveCollection('all');
+                    setMaxPrice(25000);
+                    setWishlistOnly(false);
+                  }}
+                  className="px-5 py-2.5 rounded-lg bg-[#181412] text-white text-xs font-semibold uppercase tracking-wider cursor-pointer"
+                >
+                  View All Perfumes
                 </button>
               </div>
             ) : (
-              <div className="space-y-4">
-                {/* Active Filter Bar Header */}
-                <div id="fragrance-grid-top" className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800 flex-wrap gap-2">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-heading font-bold text-sm text-slate-900 dark:text-white">
-                      Filtered Inventory
-                    </span>
-                    <span className="text-xs font-mono font-medium bg-slate-100 dark:bg-zinc-800 text-slate-800 dark:text-zinc-200 px-2.5 py-0.5 rounded-full border border-slate-200 dark:border-zinc-700 flex items-center gap-1">
-                      {isLoadingPage ? (
-                        <Loader2 className="w-3 h-3 animate-spin text-slate-500" />
-                      ) : null}
-                      <span>{totalMatching.toLocaleString()} matches</span>
-                    </span>
-                    {totalPages > 1 && (
-                      <span className="text-[11px] font-mono text-slate-400">
-                        (Page {currentPage} of {totalPages})
-                      </span>
-                    )}
-                    {searchQuery.trim() ? (
-                      <span className="text-xs font-mono font-medium bg-slate-100 dark:bg-zinc-800 text-slate-800 dark:text-zinc-200 px-2.5 py-0.5 rounded-full border border-slate-200 dark:border-zinc-700 flex items-center gap-1.5">
-                        <Search className="w-3 h-3 text-slate-500" />
-                        <span>&ldquo;{searchQuery.trim()}&rdquo;</span>
-                      </span>
-                    ) : (
-                      <>
-                        {filterState.selectedSeller !== 'all' && (
-                          <span className="text-xs font-mono font-medium bg-slate-100 dark:bg-zinc-800 text-slate-800 dark:text-zinc-200 px-2.5 py-0.5 rounded-full border border-slate-200 dark:border-zinc-700">
-                            Seller: {sellersWithLiveCounts.find(s => s.id === filterState.selectedSeller)?.name || filterState.selectedSeller}
-                          </span>
-                        )}
-                        {filterState.dealsOnly && (
-                          <span className="text-xs font-mono font-medium px-2.5 py-0.5 rounded-full border bg-slate-100 dark:bg-zinc-800 text-slate-800 dark:text-zinc-200 border-slate-200 dark:border-zinc-700">
-                            {filterState.dealsOnly === 'drops'
-                              ? 'Price Drops (Highest % First)'
-                              : filterState.dealsOnly === 'preferred'
-                              ? 'Most Preferred (Top 12 Trending)'
-                              : 'New Stock'}
-                          </span>
-                        )}
-                        {filterState.maxBudget < 15000 && (
-                          <span className="text-xs font-mono font-medium bg-slate-100 dark:bg-zinc-800 text-slate-800 dark:text-zinc-200 px-2.5 py-0.5 rounded-full border border-slate-200 dark:border-zinc-700">
-                            &lt; ₹{filterState.maxBudget.toLocaleString()}
-                          </span>
-                        )}
-                        {filterState.decantSizes && filterState.decantSizes.length > 0 && (
-                          <span className="text-xs font-mono font-medium bg-sky-500/10 text-sky-700 dark:text-sky-300 px-2.5 py-0.5 rounded-full border border-sky-500/20">
-                            Sizes: {filterState.decantSizes.join(', ')}
-                          </span>
-                        )}
-                      </>
-                    )}
-                  </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-5">
+                {displayedProducts.map((fragrance) => (
+                  <StorefrontProductCard
+                    key={fragrance.id}
+                    fragrance={fragrance}
+                    isWishlisted={wishlist.includes(fragrance.id)}
+                    onToggleWishlist={handleToggleWishlist}
+                    onOpenProduct={(f, variant) => {
+                      setSelectedProduct(f);
+                      setSelectedVariant(variant);
+                    }}
+                    onQuickAdd={(item) => handleAddToBag(item, true)}
+                  />
+                ))}
+              </div>
+            )}
 
-                  <button
-                    onClick={resetAllFilters}
-                    className="text-xs font-mono font-medium text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100 hover:underline"
-                  >
-                    ← Back to Highlights
-                  </button>
-                </div>
-
-                {/* Paginated 24-Card Grid or Loading Shimmer */}
-                {isLoadingPage ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {Array.from({ length: 6 }).map((_, i) => (
-                      <div key={i} className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3 animate-pulse">
-                        <div className="flex items-center justify-between">
-                          <div className="h-4 w-20 bg-slate-200 dark:bg-slate-800 rounded"></div>
-                          <div className="h-4 w-10 bg-slate-200 dark:bg-slate-800 rounded"></div>
-                        </div>
-                        <div className="h-5 w-3/4 bg-slate-200 dark:bg-slate-800 rounded"></div>
-                        <div className="h-12 bg-slate-100 dark:bg-slate-800/60 rounded-xl"></div>
-                        <div className="flex items-center justify-between pt-2">
-                          <div className="h-3 w-24 bg-slate-200 dark:bg-slate-800 rounded"></div>
-                          <div className="h-7 w-20 bg-slate-200 dark:bg-slate-800 rounded-lg"></div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {pageItems.map((f, idx) => (
-                      <PowerFragranceCard
-                        key={f.id || idx}
-                        fragrance={f}
-                        selectedFormats={filterState.formats}
-                        selectedDecantSizes={filterState.decantSizes}
-                        onAddToCart={handleAddToCart}
-                        onSelect={async (selected) => {
-                          setActiveFragrance(selected);
-                          if (selected) {
-                            logFragranceCardClick({
-                              fragranceName: selected.name,
-                              brand: selected.brand,
-                              price: selected.community_price || selected.price,
-                              format: selected.format || (selected.has_decants && !selected.in_seller_stock ? 'decant' : 'bottle')
-                            });
-                          }
-                          const detail = await fetchFragranceDetail(selected.id);
-                          if (detail) setActiveFragrance(detail);
-                        }}
-                        isExpanded={expandedCardId === f.id}
-                        onToggleExpand={(id) => setExpandedCardId(prev => prev === id ? null : id)}
-                        selectedSeller={searchQuery.trim() ? 'all' : filterState.selectedSeller}
-                      />
-                    ))}
-                  </div>
-                )}
-
-                {/* E-Commerce Standard Pagination Controls */}
-                <PaginationControls
-                  currentPage={currentPage}
-                  totalPages={totalPages}
-                  totalItems={totalMatching}
-                  pageSize={pageSize}
-                  onPageChange={(p) => setCurrentPage(p)}
-                  onPageSizeChange={(sz) => {
-                    setPageSize(sz);
-                    setCurrentPage(1);
+            {/* Clean Pagination */}
+            {!wishlistOnly && totalPages > 1 && (
+              <div className="flex items-center justify-center gap-3 pt-4">
+                <button
+                  type="button"
+                  disabled={currentPage <= 1}
+                  onClick={() => {
+                    setCurrentPage((p) => Math.max(1, p - 1));
+                    scrollToCatalog();
                   }}
-                />
+                  className="px-3.5 py-2 rounded-lg border border-[#DCD5C9] bg-white text-xs font-semibold text-[#181412] disabled:opacity-40 inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                  <span>Previous</span>
+                </button>
+
+                <span className="text-xs font-medium text-[#5E574E]">
+                  Page <strong className="text-[#181412]">{currentPage}</strong> of {totalPages}
+                </span>
+
+                <button
+                  type="button"
+                  disabled={currentPage >= totalPages}
+                  onClick={() => {
+                    setCurrentPage((p) => Math.min(totalPages, p + 1));
+                    scrollToCatalog();
+                  }}
+                  className="px-3.5 py-2 rounded-lg border border-[#DCD5C9] bg-white text-xs font-semibold text-[#181412] disabled:opacity-40 inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <span>Next</span>
+                  <ChevronRight className="w-4 h-4" />
+                </button>
               </div>
             )}
           </div>
-
         </div>
-
       </main>
 
-      {/* MOBILE STICKY BOTTOM THUMB DOCK */}
-      <MobileBottomDock
-        filterState={filterState}
-        setFilterState={(updater) => {
-          setFilterState(updater);
-          setShowFullCatalog(false);
-        }}
-        onResetFilters={resetAllFilters}
-        onOpenFilters={() => setIsMobileDrawerOpen(true)}
-        activeFilterCount={activeFiltersCount}
-        resultCount={totalMatching}
-        counts={catalogCounts}
-        isCuratedActive={isUnfiltered}
-      />
+      {/* 6. LUXURY FOOTER */}
+      <footer className="bg-[#181412] text-[#E6DDD0] mt-12 border-t border-[#2E2723]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+          <div className="space-y-3">
+            <div
+              style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
+              className="text-2xl font-bold tracking-[0.2em] text-white"
+            >
+              FRAGFEVER
+            </div>
+            <p className="text-xs text-[#A99F94] leading-relaxed">
+              Curated designer &amp; Middle Eastern fragrances in India. Every bottle is 100% authentic and dispatched directly with secure Shopify checkout.
+            </p>
+          </div>
 
-      {/* MOBILE BOTTOM SHEET DRAWER */}
-      <MobileFilterDrawer
-        isOpen={isMobileDrawerOpen}
-        onClose={() => setIsMobileDrawerOpen(false)}
-        filterState={filterState}
-        setFilterState={(updater) => {
-          setFilterState(updater);
-          setShowFullCatalog(false);
-        }}
-        onResetFilters={resetAllFilters}
-        resultCount={totalMatching}
-        activeFilterCount={activeFiltersCount}
-        counts={catalogCounts}
-        sellers={sellersWithLiveCounts.filter(s => s.id !== 'all')}
-        brands={brandsList}
-      />
+          <div className="space-y-2.5 text-xs">
+            <div className="font-semibold uppercase tracking-wider text-white">Collections</div>
+            <ul className="space-y-1.5 text-[#A99F94]">
+              <li>
+                <button type="button" onClick={() => selectCollectionAndScroll('all')} className="hover:text-white cursor-pointer">
+                  All Perfumes
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => selectCollectionAndScroll('her')} className="hover:text-white cursor-pointer">
+                  For Her
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => selectCollectionAndScroll('tester')} className="hover:text-white cursor-pointer">
+                  Testers
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => selectCollectionAndScroll('new')} className="hover:text-white cursor-pointer">
+                  New Arrivals
+                </button>
+              </li>
+            </ul>
+          </div>
 
-      {/* FRAGRANCE DETAIL MODAL (Opens on Card Click) */}
-      {activeFragrance && (
-        <ModalErrorBoundary resetKey={activeFragrance.id} onClose={() => {
-          setActiveFragrance(null);
-          setIsDetailFromConcierge(false);
-        }}>
-          <FragranceDetailModal
-            fragrance={activeFragrance}
-            allFragrances={pageItems}
-            onClose={() => {
-              setActiveFragrance(null);
-              setIsDetailFromConcierge(false);
-            }}
-            onBackToChat={isDetailFromConcierge ? () => {
-              setActiveFragrance(null);
-              setIsDetailFromConcierge(false);
-            } : null}
-            onSelectOther={async (other) => {
-              setActiveFragrance(other);
-              const detail = await fetchFragranceDetail(other.id);
-              if (detail) setActiveFragrance(detail);
-            }}
-            selectedSeller={filterState.selectedSeller}
-          />
-        </ModalErrorBoundary>
-      )}
+          <div className="space-y-2.5 text-xs">
+            <div className="font-semibold uppercase tracking-wider text-white">Promise</div>
+            <ul className="space-y-1.5 text-[#A99F94]">
+              <li>100% Original Products</li>
+              <li>24–48 Hr Pan-India Dispatch</li>
+              <li>Shopify Protected Payments</li>
+            </ul>
+          </div>
 
-      {/* SYNC STATS MODAL */}
-      {syncStatsOpen && (
-        <SyncStatsModal
-          onClose={() => setSyncStatsOpen(false)}
-          syncMeta={syncMetadata}
-          totalCatalog={syncMetadata?.catalog_total || 1188}
-          inStockBottles={catalogCounts.inStock}
-          availableDecants={catalogCounts.decants}
+          <div className="space-y-2.5 text-xs">
+            <div className="font-semibold uppercase tracking-wider text-white">Contact</div>
+            <p className="text-[#A99F94]">prediboy@gmail.com</p>
+            <p className="text-[#A99F94]">Storefront powered by Shopify</p>
+          </div>
+        </div>
+      </footer>
+
+      {/* PDP Modal */}
+      {selectedProduct && (
+        <StorefrontProductModal
+          fragrance={selectedProduct}
+          initialVariant={selectedVariant}
+          onClose={() => {
+            setSelectedProduct(null);
+            setSelectedVariant(null);
+          }}
+          onAddToBag={(item) => handleAddToBag(item, true)}
         />
       )}
 
-      {/* AI FRAGRANCE SOMMELIER MODAL */}
-      <AiConciergeModal
-        isOpen={isAiModalOpen}
-        onClose={() => {
-          setIsAiModalOpen(false);
-          setIsDetailFromConcierge(false);
-        }}
-        onSelectFragrance={async (selected) => {
-          setIsDetailFromConcierge(true);
-          setActiveFragrance(selected);
-          const detail = await fetchFragranceDetail(selected.id);
-          if (detail) setActiveFragrance(detail);
-        }}
-      />
-
-      {/* FLOATING DECANT DISCOVERY TRAY BUTTON */}
-      {decantCart.length > 0 && (
-        <button
-          onClick={() => setIsCartOpen(true)}
-          className="fixed bottom-20 md:bottom-6 left-5 md:left-6 z-40 py-2.5 px-4 rounded-full bg-sky-700 hover:bg-sky-500 active:scale-95 text-white font-mono text-xs font-bold shadow-lg hover:shadow-sky-500/25 flex items-center gap-2.5 animate-in slide-in-from-bottom-3 duration-200 cursor-pointer"
-        >
-          <ShoppingBag className="w-4 h-4" />
-          <span>Tray ({decantCart.length})</span>
-          <span className="w-1 h-3 border-r border-sky-400" />
-          <span>₹{decantCart.reduce((s, it) => s + (Number(it.price) || 0), 0).toLocaleString()}</span>
-        </button>
-      )}
-
-      {/* DECANT CART / DISCOVERY TRAY DRAWER */}
-      <DecantCartDrawer
-        isOpen={isCartOpen}
-        onClose={() => setIsCartOpen(false)}
-        cart={decantCart}
-        onRemoveItem={(cartItemId) => setDecantCart(prev => prev.filter(x => x.id !== cartItemId))}
-        onUpdateItemSeller={(cartItemId, sellerId, newPrice, sellerName, whatsapp) => {
-          setDecantCart(prev => prev.map(it => {
-            if (it.id === cartItemId) {
-              return { ...it, sellerId, price: newPrice, sellerName, whatsapp };
-            }
-            return it;
-          }));
-        }}
-        onClearCart={() => setDecantCart([])}
+      {/* Slide-Over Bag Drawer */}
+      <StorefrontBagDrawer
+        isOpen={isBagOpen}
+        onClose={() => setIsBagOpen(false)}
+        bag={bag}
+        onUpdateQty={handleUpdateQty}
+        onRemoveItem={handleRemoveBagItem}
+        onClearBag={() => setBag([])}
       />
 
       <Analytics />
