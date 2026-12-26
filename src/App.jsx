@@ -223,20 +223,20 @@ export default function App() {
       className="min-h-screen bg-[#FAF8F5] text-[#181412] flex flex-col"
     >
       {/* 1. TOP ANNOUNCEMENT BAR */}
-      <div className="bg-[#181412] text-[#F5EFE6] text-[11px] tracking-wider uppercase py-2 px-4 text-center font-medium">
+      <div className="bg-[#6D1A2B] text-[#FBF7F0] text-[11px] tracking-wider uppercase py-2 px-4 text-center font-medium">
         100% Authentic Perfumes • Express Pan-India Dispatch • Direct Shopify Checkout
       </div>
 
       {/* 2. STICKY EDITORIAL HEADER */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#EAE5DC]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <header className="sticky top-0 z-40 bg-[#0C0C0E]/95 backdrop-blur-md border-b border-[#26221E] text-[#F5EFE6]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-18 py-2 flex items-center justify-between gap-4">
           {/* Left Nav Links (Desktop) */}
-          <nav className="hidden lg:flex items-center gap-6 text-xs font-medium uppercase tracking-wider text-[#4A443C]">
+          <nav className="hidden lg:flex items-center gap-6 text-xs font-medium uppercase tracking-wider text-[#C9C0B3]">
             <button
               type="button"
               onClick={() => selectCollectionAndScroll('all')}
-              className={`hover:text-[#6D1A2B] transition-colors cursor-pointer ${
-                activeCollection === 'all' && !wishlistOnly ? 'text-[#6D1A2B] font-semibold' : ''
+              className={`hover:text-[#E6CFA0] transition-colors cursor-pointer ${
+                activeCollection === 'all' && !wishlistOnly ? 'text-[#E6CFA0] font-semibold' : ''
               }`}
             >
               Shop All
@@ -244,8 +244,8 @@ export default function App() {
             <button
               type="button"
               onClick={() => selectCollectionAndScroll('her')}
-              className={`hover:text-[#6D1A2B] transition-colors cursor-pointer ${
-                activeCollection === 'her' ? 'text-[#6D1A2B] font-semibold' : ''
+              className={`hover:text-[#E6CFA0] transition-colors cursor-pointer ${
+                activeCollection === 'her' ? 'text-[#E6CFA0] font-semibold' : ''
               }`}
             >
               For Her
@@ -253,8 +253,8 @@ export default function App() {
             <button
               type="button"
               onClick={() => selectCollectionAndScroll('tester')}
-              className={`hover:text-[#6D1A2B] transition-colors cursor-pointer ${
-                activeCollection === 'tester' ? 'text-[#6D1A2B] font-semibold' : ''
+              className={`hover:text-[#E6CFA0] transition-colors cursor-pointer ${
+                activeCollection === 'tester' ? 'text-[#E6CFA0] font-semibold' : ''
               }`}
             >
               Testers
@@ -262,15 +262,15 @@ export default function App() {
             <button
               type="button"
               onClick={() => selectCollectionAndScroll('new')}
-              className={`hover:text-[#6D1A2B] transition-colors cursor-pointer ${
-                activeCollection === 'new' ? 'text-[#6D1A2B] font-semibold' : ''
+              className={`hover:text-[#E6CFA0] transition-colors cursor-pointer ${
+                activeCollection === 'new' ? 'text-[#E6CFA0] font-semibold' : ''
               }`}
             >
               New Arrivals
             </button>
           </nav>
 
-          {/* Center Wordmark */}
+          {/* Center Brand Logo */}
           <button
             type="button"
             onClick={() => {
@@ -280,10 +280,14 @@ export default function App() {
               setWishlistOnly(false);
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
-            className="text-2xl sm:text-3xl font-bold tracking-[0.2em] text-[#181412] uppercase cursor-pointer"
+            aria-label="FragFever Home"
+            className="flex items-center justify-center cursor-pointer py-1"
           >
-            FRAGFEVER
+            <img
+              src="/fragfever-logo.png"
+              alt="FragFever"
+              className="h-11 sm:h-12 w-auto object-contain"
+            />
           </button>
 
           {/* Right Utilities */}
@@ -292,7 +296,7 @@ export default function App() {
               type="button"
               onClick={() => setSearchOpen((v) => !v)}
               aria-label="Toggle search"
-              className="p-2 rounded-full hover:bg-[#F3EFE6] text-[#181412] transition-colors cursor-pointer"
+              className="p-2 rounded-full hover:bg-white/10 text-[#F5EFE6] transition-colors cursor-pointer"
             >
               <Search className="w-4 h-4" />
             </button>
@@ -304,13 +308,13 @@ export default function App() {
                 scrollToCatalog();
               }}
               aria-label="Wishlist"
-              className={`relative p-2 rounded-full hover:bg-[#F3EFE6] transition-colors cursor-pointer ${
-                wishlistOnly ? 'bg-[#6D1A2B]/10 text-[#6D1A2B]' : 'text-[#181412]'
+              className={`relative p-2 rounded-full hover:bg-white/10 transition-colors cursor-pointer ${
+                wishlistOnly ? 'bg-[#6D1A2B] text-white' : 'text-[#F5EFE6]'
               }`}
             >
-              <Heart className={`w-4 h-4 ${wishlistOnly ? 'fill-[#6D1A2B]' : ''}`} />
+              <Heart className={`w-4 h-4 ${wishlistOnly ? 'fill-white' : ''}`} />
               {wishlist.length > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#181412] text-white text-[10px] font-bold flex items-center justify-center">
+                <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#E6CFA0] text-[#0C0C0E] text-[10px] font-bold flex items-center justify-center">
                   {wishlist.length}
                 </span>
               )}
@@ -320,11 +324,11 @@ export default function App() {
               type="button"
               onClick={() => setIsBagOpen(true)}
               aria-label="Open bag"
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#181412] hover:bg-[#6D1A2B] text-white text-xs font-semibold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#E6CFA0] hover:bg-[#D8BC83] text-[#0C0C0E] text-xs font-bold transition-colors cursor-pointer"
             >
               <ShoppingBag className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Bag</span>
-              <span className="px-1.5 py-0.2 rounded-full bg-white/20 text-[11px]">
+              <span className="px-1.5 py-0.2 rounded-full bg-[#0C0C0E]/15 text-[11px]">
                 {bagItemCount}
               </span>
             </button>
@@ -769,15 +773,14 @@ export default function App() {
       </main>
 
       {/* 6. LUXURY FOOTER */}
-      <footer className="bg-[#181412] text-[#E6DDD0] mt-12 border-t border-[#2E2723]">
+      <footer className="bg-[#0C0C0E] text-[#E6DDD0] mt-12 border-t border-[#26221E]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
           <div className="space-y-3">
-            <div
-              style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
-              className="text-2xl font-bold tracking-[0.2em] text-white"
-            >
-              FRAGFEVER
-            </div>
+            <img
+              src="/fragfever-logo.png"
+              alt="FragFever"
+              className="h-12 w-auto object-contain"
+            />
             <p className="text-xs text-[#A99F94] leading-relaxed">
               Curated designer &amp; Middle Eastern fragrances in India. Every bottle is 100% authentic and dispatched directly with secure Shopify checkout.
             </p>
