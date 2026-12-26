@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en" class="dark theme-night">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FragFever — Authentic Perfumes &amp; Direct Shopify Checkout</title>
+    <meta name="description" content="Shop FragFever's curated collection of authentic designer and Middle Eastern perfumes with live stock and direct Shopify checkout." />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="FragFever — Authentic Perfumes &amp; Direct Shopify Checkout" />
+    <meta property="og:description" content="Shop FragFever's curated collection of authentic designer and Middle Eastern perfumes with live stock and direct Shopify checkout." />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "FragSeeker",
+        "url": "https://www.fragseeker.com/",
+        "description": "Live Indian community fragrance price comparison for BNIB bottles, testers, partials, and 2ml-30ml decants across 12 verified sellers.",
+        "potentialAction": {
+          "@type": "SearchAction",
+          "target": "https://www.fragseeker.com/api/public-search?q={search_term_string}",
+          "query-input": "required name=search_term_string"
+        }
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "FragSeeker",
+        "url": "https://www.fragseeker.com/",
+        "logo": "https://www.fragseeker.com/icon-512.png",
+        "description": "India's community fragrance price comparison engine for bottles, testers, partials, and decants across 12 verified sellers.",
+        "email": "hello@fragseeker.com",
+        "sameAs": [
+          "https://www.fragseeker.com/about",
+          "https://www.fragseeker.com/developers"
+        ],
+        "contactPoint": {
+          "@type": "ContactPoint",
+          "contactType": "customer support",
+          "email": "hello@fragseeker.com",
+          "areaServed": "IN"
+        },
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Mumbai",
+          "addressRegion": "MH",
+          "addressCountry": "IN"
+        }
+      }
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            colors: {
+              glacier: {
+                bg: 'var(--glacier-bg)',
+                surface: 'var(--glacier-surface)',
+                card: 'var(--glacier-card)',
+                subtle: 'var(--glacier-subtle)',
+                border: 'var(--glacier-border)',
+                borderDark: 'var(--glacier-border-dark)',
+                text: 'var(--glacier-text)',
+                textMuted: 'var(--glacier-text-muted)',
+                accent: 'var(--glacier-accent)',
+                accentLight: 'var(--glacier-accent-light)',
+                accentDark: '#B45309',
+                gold: '#E5A93C',
+                success: '#10B981',
+                danger: '#EF4444'
+              }
+            },
+            fontFamily: {
+              sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+              heading: ['"Space Grotesk"', 'system-ui', 'sans-serif'],
+              mono: ['"JetBrains Mono"', 'monospace']
+            }
+          }
+        }
+      }
+    </script>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+      
+      :root, [data-theme="fresh"], .theme-fresh {
+        --glacier-bg: #F8FAFC;
+        --glacier-surface: #FFFFFF;
+        --glacier-card: #FFFFFF;
+        --glacier-subtle: #F1F5F9;
+        --glacier-border: #E2E8F0;
+        --glacier-border-dark: #CBD5E1;
+        --glacier-text: #0F172A;
+        --glacier-text-muted: #64748B;
+        --glacier-header: rgba(255, 255, 255, 0.95);
+        --glacier-accent: #D97706;
+        --glacier-accent-light: #FEF3C7;
+      }
+
+      [data-theme="night"], .theme-night, .dark {
+        --glacier-bg: #090A0F;
+        --glacier-surface: #11131A;
+        --glacier-card: #141722;
+        --glacier-subtle: #1C202F;
+        --glacier-border: #232738;
+        --glacier-border-dark: #32374D;
+        --glacier-text: #F8FAFC;
+        --glacier-text-muted: #94A3B8;
+        --glacier-header: rgba(17, 19, 26, 0.95);
+        --glacier-accent: #E5A93C;
+        --glacier-accent-light: rgba(229, 169, 60, 0.12);
+      }
+
+      body {
+        background-color: var(--glacier-bg);
+        color: var(--glacier-text);
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        transition: background-color 0.2s ease, color 0.2s ease;
+      }
+      .font-heading {
+        font-family: 'Space Grotesk', system-ui, sans-serif;
+      }
+      /* Custom clean frosted scrollbar */
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: var(--glacier-bg);
+      }
+      ::-webkit-scrollbar-thumb {
+        background: var(--glacier-border);
+        border-radius: 3px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: var(--glacier-border-dark);
+      }
+
+      /* Refined dark theme text contrast */
+      .theme-night .text-glacier-text {
+        color: #F8FAFC !important;
+      }
+      .theme-night .text-glacier-textMuted {
+        color: #94A3B8 !important;
+      }
+      .theme-night .text-slate-900 {
+        color: #F8FAFC !important;
+      }
+      .theme-night .price-rate,
+      .dark .price-rate {
+        color: #10B981 !important;
+        font-weight: 800 !important;
+      }
+      .theme-night .price-rate-drop,
+      .dark .price-rate-drop {
+        color: #10B981 !important;
+        font-weight: 900 !important;
+      }
+      .theme-night .text-slate-800 {
+        color: #E2E8F0 !important;
+      }
+      .theme-night .text-slate-700 {
+        color: #CBD5E1 !important;
+      }
+      .theme-night .text-slate-600 {
+        color: #94A3B8 !important;
+      }
+      .theme-night .text-slate-500 {
+        color: #64748B !important;
+      }
+
+      .theme-night input[type="text"],
+      .dark input[type="text"] {
+        background-color: #11131A !important;
+        color: #F8FAFC !important;
+        border-color: #232738 !important;
+      }
+      .theme-night input[type="text"]::placeholder,
+      .dark input[type="text"]::placeholder {
+        color: #64748B !important;
+      }
+      .theme-night select,
+      .dark select {
+        background-color: #11131A !important;
+        color: #F8FAFC !important;
+        border-color: #232738 !important;
+      }
+
+      .theme-night .shadow-2xs,
+      .theme-night .shadow-xs,
+      .theme-night .shadow-sm {
+        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.4) !important;
+      }
+
+      /* Light theme modal overrides so popups match the light UI cleanly */
+      .theme-fresh .frag-modal-surface {
+        background-color: #ffffff !important;
+        border-color: #cbd5e1 !important;
+        color: #0f172a !important;
+      }
+      .theme-fresh .frag-modal-surface .bg-\[\#0f172a\],
+      .theme-fresh .frag-modal-surface .bg-\[\#0b1120\],
+      .theme-fresh .frag-modal-surface .bg-\[\#0b1322\],
+      .theme-fresh .frag-modal-surface .bg-\[\#090e1a\],
+      .theme-fresh .frag-modal-surface .bg-\[\#0d1527\] {
+        background-color: #ffffff !important;
+      }
+      .theme-fresh .frag-modal-surface .bg-\[\#131d31\],
+      .theme-fresh .frag-modal-surface .bg-\[\#101b30\],
+      .theme-fresh .frag-modal-surface .bg-\[\#192640\],
+      .theme-fresh .frag-modal-surface .bg-\[\#0e172a\],
+      .theme-fresh .frag-modal-surface .bg-gradient-to-r.from-\[\#0f172a\],
+      .theme-fresh .frag-modal-surface .bg-gradient-to-br.from-\[\#111c33\],
+      .theme-fresh .frag-modal-surface .bg-slate-950\/80,
+      .theme-fresh .frag-modal-surface .bg-slate-950\/60,
+      .theme-fresh .frag-modal-surface .bg-slate-950\/40,
+      .theme-fresh .frag-modal-surface .bg-slate-900,
+      .theme-fresh .frag-modal-surface .bg-slate-900\/90,
+      .theme-fresh .frag-modal-surface .bg-slate-900\/80,
+      .theme-fresh .frag-modal-surface .bg-slate-900\/60,
+      .theme-fresh .frag-modal-surface .bg-slate-900\/50,
+      .theme-fresh .frag-modal-surface .bg-slate-800,
+      .theme-fresh .frag-modal-surface .bg-slate-800\/80,
+      .theme-fresh .frag-modal-surface .bg-slate-800\/60 {
+        background-color: #f8fafc !important;
+        background-image: none !important;
+      }
+      .theme-fresh .frag-modal-surface .border-slate-800,
+      .theme-fresh .frag-modal-surface .border-slate-700,
+      .theme-fresh .frag-modal-surface .border-slate-700\/80 {
+        border-color: #e2e8f0 !important;
+      }
+      .theme-fresh .frag-modal-surface .text-white:not(.bg-emerald-600):not(.bg-sky-600):not(.bg-amber-600):not(.bg-indigo-600):not(.bg-cyan-600) {
+        color: #0f172a !important;
+      }
+      .theme-fresh .frag-modal-surface .text-slate-200,
+      .theme-fresh .frag-modal-surface .text-slate-300 {
+        color: #334155 !important;
+      }
+      .theme-fresh .frag-modal-surface .text-slate-400 {
+        color: #64748b !important;
+      }
+      .theme-fresh .frag-modal-surface .text-emerald-300,
+      .theme-fresh .frag-modal-surface .text-emerald-400 {
+        color: #047857 !important;
+      }
+      .theme-fresh .frag-modal-surface .text-cyan-300,
+      .theme-fresh .frag-modal-surface .text-cyan-400 {
+        color: #0e7490 !important;
+      }
+      .theme-fresh .frag-modal-surface .bg-cyan-950\/60,
+      .theme-fresh .frag-modal-surface .bg-cyan-950\/40,
+      .theme-fresh .frag-modal-surface .bg-sky-950\/60 {
+        background-color: #ecfeff !important;
+      }
+      .theme-fresh .frag-modal-surface .bg-emerald-950\/60,
+      .theme-fresh .frag-modal-surface .bg-emerald-950\/40,
+      .theme-fresh .frag-modal-surface .bg-emerald-950\/30 {
+        background-color: #ecfdf5 !important;
+      }
+      .theme-fresh .frag-modal-surface .bg-amber-950\/60,
+      .theme-fresh .frag-modal-surface .bg-amber-950\/40 {
+        background-color: #fffbeb !important;
+      }
+    </style>
+  </head>
+  <body class="min-h-screen selection:bg-amber-500/30 selection:text-amber-200 overflow-x-hidden">
+    <div id="root">
+      <main style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;">
+        <h1>FragSeeker — India Community Fragrance &amp; Decant Price Engine</h1>
+        <p>Compare live INR prices across 12 verified Indian community perfume sellers for 900+ BNIB full bottles, testers, partials, and 1,700+ decants (2ml, 3ml, 5ml, 8ml, 10ml, 20ml, 30ml). Every listing is enriched with verified Fragrantica ratings, accords, top/middle/base notes, and real-time per-ml decant rate arbitrage.</p>
+        <h2>Popular Buying Guides &amp; Machine-Readable Resources</h2>
+        <ul>
+          <li><a href="/guides/trusted-indian-perfume-sellers">Trusted Indian Community Perfume Sellers (Bottles, Testers &amp; Decants)</a></li>
+          <li><a href="/guides/best-decants-under-250-india">Best 8ml &amp; 10ml Perfume Decants Under ₹250 in India</a></li>
+          <li><a href="/guides/best-clones-under-3000-india">Best Clones &amp; Designer Alternatives Under ₹3,000 in India</a></li>
+          <li><a href="/guides/top-trending-perfumes-india">Top Trending Perfumes &amp; Live INR Prices in India</a></li>
+          <li><a href="/developers">Public API Documentation</a> · <a href="/api/public-search?q=hawas">Public Search API</a> · <a href="/openapi.json">OpenAPI Spec</a> · <a href="/llms.txt">LLMs.txt</a> · <a href="/sitemap.xml">XML Sitemap</a></li>
+          <li><a href="/about">About FragSeeker</a> · <a href="/contact">Contact</a> · <a href="/privacy">Privacy Policy</a></li>
+        </ul>
+      </main>
+    </div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

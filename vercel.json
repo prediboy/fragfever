@@ -1,0 +1,78 @@
+{
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "fragscanner\\.vercel\\.app"
+        }
+      ],
+      "destination": "https://www.fragseeker.com/:path*",
+      "permanent": true
+    }
+  ],
+  "headers": [
+    {
+      "source": "/",
+      "headers": [
+        {
+          "key": "Vary",
+          "value": "Accept"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "header",
+          "key": "accept",
+          "value": ".*text/markdown.*"
+        }
+      ],
+      "destination": "/api/home-md"
+    },
+    {
+      "source": "/api/v1/search",
+      "destination": "/api/public-search"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
+      "source": "/p/:slug",
+      "destination": "/api/product?slug=:slug"
+    },
+    {
+      "source": "/guides/:slug",
+      "destination": "/api/guide?slug=:slug"
+    },
+    {
+      "source": "/about",
+      "destination": "/api/trust?page=about"
+    },
+    {
+      "source": "/contact",
+      "destination": "/api/trust?page=contact"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/api/trust?page=privacy"
+    },
+    {
+      "source": "/developers",
+      "destination": "/api/trust?page=developers"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/api/not-found"
+    }
+  ]
+}

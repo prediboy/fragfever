@@ -1,0 +1,205 @@
+[
+  {
+    "id": "second_theory",
+    "seller_name": "Second Theory",
+    "type": "bottle",
+    "sheet_url": "https://docs.google.com/spreadsheets/d/1IoMk77atuzWEX9QibVPzmTruazspYZQ24sXeRmmne90/gviz/tq?tqx=out:csv",
+    "whatsapp": "8076851481",
+    "shipping": "Free Pan-India Delivery (Extra ₹70 for NE, J&K)",
+    "dispatch": "24-48 hrs",
+    "brand_col": 0,
+    "product_col": 1,
+    "price_col": 2,
+    "hot_col": 3
+  },
+  {
+    "id": "fragfever",
+    "seller_name": "FragFever",
+    "type": "bottle",
+    "sheet_url": "https://docs.google.com/spreadsheets/d/13kMrUoW_AHXEkqeTqOCri1szqmh1b1D8T5tPBtZFDfw/gviz/tq?tqx=out:csv&gid=0",
+    "whatsapp": "9971803392",
+    "shipping": "Free Regular Courier (Extra ₹50 for Blue Dart / Remote)",
+    "dispatch": "24-48 hrs",
+    "brand_col": 0,
+    "product_col": 1,
+    "price_col": 2,
+    "hot_col": -1
+  },
+  {
+    "id": "apex_aroma",
+    "seller_name": "Apex Aroma",
+    "type": "decant_and_bottle",
+    "sheet_url": "https://docs.google.com/spreadsheets/d/1JDLgpguWyg2gblX3uOw1naWTVbwWPta4rqYFG5xHsos/export?format=csv&gid=1236708900",
+    "sheet_url_decants": "https://docs.google.com/spreadsheets/d/1tDL78YDZOSLOWkiOnBy3XRInvO-1ETxsuA_wJWitPJI/export?format=csv&gid=0",
+    "whatsapp": "9456411103",
+    "alt_whatsapp": "8279794497",
+    "shipping": "Free Pan-India Delivery (Extra ₹60 for J&K, NE)",
+    "dispatch": "24-48 hrs",
+    "decant_sizes": [
+      "8ml",
+      "20ml"
+    ],
+    "brand_col": 0,
+    "product_col": 1,
+    "price_col": 2,
+    "inspired_col": 3,
+    "hot_col": -1,
+    "start_row": 9
+  },
+  {
+    "id": "enigma_perfumes",
+    "seller_name": "Enigma Perfumes",
+    "type": "decant_and_bottle",
+    "sheet_url": "https://docs.google.com/spreadsheets/d/14sQZhYjsWjZtAkZhFRgzq0rfzn1wKXqiVOMhwk6ks0E/gviz/tq?tqx=out:csv&gid=0",
+    "decant_url": "https://liquidemotions.vercel.app/",
+    "whatsapp": "7982410620",
+    "shipping": "Free Pan-India Delivery on orders above ₹1,200",
+    "dispatch": "24-48 hrs",
+    "decant_sizes": [
+      "5ml",
+      "10ml",
+      "20ml",
+      "30ml"
+    ],
+    "type_col": 0,
+    "brand_col": 1,
+    "product_col": 2,
+    "size_col": 3,
+    "price_col": 4,
+    "hot_col": -1,
+    "start_row": 1
+  },
+  {
+    "id": "rp_decants",
+    "seller_name": "RP Decants",
+    "type": "decant",
+    "sheet_url": "https://docs.google.com/spreadsheets/d/1Ti2RE9J1EuHCk6hvsWmxJyD121swkybci_BbmjAYkRQ/gviz/tq?tqx=out:csv&gid=2020759273",
+    "whatsapp": "9016445533",
+    "whatsapp_group": "https://chat.whatsapp.com/KcjUpP8RKXu98XNc7pv6Om",
+    "shipping": "₹90 Pan-India (Free above ₹1,200)",
+    "dispatch": "3-4 days",
+    "decant_sizes": [
+      "2ml",
+      "5ml",
+      "10ml"
+    ]
+  },
+  {
+    "id": "gryv_scents",
+    "seller_name": "GRYV Scents",
+    "type": "decant_and_bottle",
+    "sheet_url_retail": "https://docs.google.com/spreadsheets/d/1IrMWUtwKIeKWY-f_z1JXO7Wp2nX2pSwEGCl7A2qtVgE/gviz/tq?tqx=out:csv&gid=816101257",
+    "sheet_url_decants": "https://docs.google.com/spreadsheets/d/1IrMWUtwKIeKWY-f_z1JXO7Wp2nX2pSwEGCl7A2qtVgE/gviz/tq?tqx=out:csv&gid=592974531",
+    "whatsapp": "6304654406",
+    "shipping": "Pan-India ₹100 (Free above ₹1,500 on 3+ decants)",
+    "dispatch": "2-3 days",
+    "decant_sizes": [
+      "3ml",
+      "5ml",
+      "8ml",
+      "10ml",
+      "20ml",
+      "30ml"
+    ]
+  },
+  {
+    "id": "bluewings",
+    "seller_name": "Blue Wings Fragrances",
+    "type": "decant_and_bottle",
+    "url": "https://bluewingsfnd.com/",
+    "whatsapp": "9899401419",
+    "shipping": "Free Pan-India Delivery on orders above ₹1,500",
+    "dispatch": "24-48 hrs",
+    "decant_sizes": [
+      "5ml",
+      "10ml",
+      "20ml",
+      "30ml"
+    ]
+  },
+  {
+    "id": "sovereign_scents",
+    "seller_name": "Sovereign Scents",
+    "type": "decant_and_bottle",
+    "sheet_url_decants_men": "https://docs.google.com/spreadsheets/d/118f-ZLbawdsi38eDv9TqV7pq-yxjaHPdunruCwuerb8/gviz/tq?tqx=out:csv&gid=0",
+    "sheet_url_decants_women": "https://docs.google.com/spreadsheets/d/118f-ZLbawdsi38eDv9TqV7pq-yxjaHPdunruCwuerb8/gviz/tq?tqx=out:csv&gid=1022333211",
+    "sheet_url_retail": "https://docs.google.com/spreadsheets/d/118f-ZLbawdsi38eDv9TqV7pq-yxjaHPdunruCwuerb8/gviz/tq?tqx=out:csv&gid=91520254",
+    "sheet_url_testers_retail": "https://docs.google.com/spreadsheets/d/118f-ZLbawdsi38eDv9TqV7pq-yxjaHPdunruCwuerb8/gviz/tq?tqx=out:csv&sheet=Testers%20%26%20Retail",
+    "whatsapp": "8826709398",
+    "shipping": "₹80 Pan-India (Free above ₹1,000 on 3+ decants) | Delhi-NCR ₹65",
+    "dispatch": "24-48 hrs",
+    "decant_sizes": [
+      "3ml",
+      "5ml",
+      "8ml",
+      "10ml",
+      "20ml",
+      "30ml"
+    ]
+  },
+  {
+    "id": "aromatic_rabbit",
+    "seller_name": "Aromatic Rabbit",
+    "type": "decant_and_bottle",
+    "sheet_url_xlsx": "https://docs.google.com/spreadsheets/d/1O-hEDehz5oNrka5UiuZOH_CuDD59dQv-/edit?gid=1327276606",
+    "whatsapp": "8527824887",
+    "whatsapp_group": "https://chat.whatsapp.com/JxcXjmqF3YhCnKfSkzjFId",
+    "shipping": "Free Pan-India Shipping (J&K & North East +₹50)",
+    "dispatch": "2 working days",
+    "decant_sizes": [
+      "4ml",
+      "8ml",
+      "10ml",
+      "20ml",
+      "30ml"
+    ]
+  },
+  {
+    "id": "well_scented",
+    "seller_name": "Well Scented",
+    "type": "bottle_only",
+    "sheet_url_xlsx": "https://docs.google.com/spreadsheets/d/e/2PACX-1vQqT_Rp8coynBxbWvhfO7EYV0zgS-YQ9-QrabAZ7n4oY3ujgFegI80YI5zRlCzH6jOZ9RJr1FIHXFGh/pub?output=xlsx",
+    "whatsapp": "919315896961",
+    "shipping": "Pan-India Shipping",
+    "dispatch": "24-48 hrs"
+  },
+  {
+    "id": "scentverse",
+    "seller_name": "ScentVerse",
+    "type": "decant_and_bottle",
+    "sheet_url_me_bnib": "https://docs.google.com/spreadsheets/d/1reDOBi8XBfdeh0kSmdg28f4qJgh_2lDpqnIWWL5cQYU/gviz/tq?tqx=out:csv&sheet=Middle%20Eastern%20BNIB",
+    "sheet_url_designer_bnib": "https://docs.google.com/spreadsheets/d/1reDOBi8XBfdeh0kSmdg28f4qJgh_2lDpqnIWWL5cQYU/gviz/tq?tqx=out:csv&sheet=Designer%20BNIB",
+    "sheet_url_testers": "https://docs.google.com/spreadsheets/d/1reDOBi8XBfdeh0kSmdg28f4qJgh_2lDpqnIWWL5cQYU/gviz/tq?tqx=out:csv&sheet=Testers%20",
+    "sheet_url_decants": "https://docs.google.com/spreadsheets/d/1reDOBi8XBfdeh0kSmdg28f4qJgh_2lDpqnIWWL5cQYU/gviz/tq?tqx=out:csv&sheet=Decants",
+    "whatsapp": "9971803392",
+    "alt_whatsapp": "8905944638",
+    "whatsapp_group": "https://chat.whatsapp.com/KpeVnpK6UyW2ys6DAp6JZv",
+    "url": "https://scentverse.in",
+    "shipping": "Free on ₹1,000+ (3+ decants) | ₹100 Flat below ₹1,000",
+    "dispatch": "24-72 hrs",
+    "decant_sizes": [
+      "3ml",
+      "5ml",
+      "10ml",
+      "30ml"
+    ]
+  },
+  {
+    "id": "iram_perfume",
+    "seller_name": "IRAM Perfume",
+    "type": "decant",
+    "url": "https://iramperfume.in",
+    "whatsapp": "9355533509",
+    "whatsapp_group": "https://chat.whatsapp.com/JSWEIoCsFd96wzlRAeaewe",
+    "shipping": "Free Pan-India Delivery on orders above ₹999 (2+ decants) | ₹100 Flat",
+    "dispatch": "24-48 hrs",
+    "decant_sizes": [
+      "3ml",
+      "5ml",
+      "7.5ml",
+      "10ml",
+      "20ml",
+      "30ml"
+    ]
+  }
+]

@@ -1,0 +1,32 @@
+# Dependencies
+node_modules
+.pnp
+.pnp.js
+
+# Production build
+dist
+build
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+
+# Environment & OS
+.env
+.env.local
+.DS_Store
+Thumbs.db
+
+# Data caches (all catalog data is served 100% via Supabase database)
+data/fragrances.json
+data/cache_*.json
+data/sync_meta.json
+data/refresh_logs/
+data/flankers/
+*.csv
+*.xlsx
+*.sqlite
+!data/fragrantica_master.sqlite.gz
+data/fragrantica_*.csv

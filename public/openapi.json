@@ -1,0 +1,78 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "FragSeeker India Fragrance Price API",
+    "version": "1.0.0",
+    "description": "Read-only lookup for live Indian community bottle and decant prices across 13+ verified sellers."
+  },
+  "servers": [
+    {
+      "url": "https://www.fragseeker.com"
+    }
+  ],
+  "paths": {
+    "/api/v1/search": {
+      "get": {
+        "operationId": "searchIndianFragrancePrices",
+        "summary": "Search in-stock Indian community perfume bottles and decants",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Fragrance name, brand, or DNA keyword (e.g. hawas, liquid brun, sauvage)",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "max_price",
+            "in": "query",
+            "required": false,
+            "description": "Maximum bottle price in INR",
+            "schema": { "type": "integer", "default": 15000 }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "description": "Filter by bottle or decant",
+            "schema": { "type": "string", "enum": ["all", "bottle", "decant"], "default": "all" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching in-stock fragrances with INR prices and canonical /p/{slug} links",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "query": { "type": "string" },
+                    "count": { "type": "integer" },
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string" },
+                          "name": { "type": "string" },
+                          "brand": { "type": "string" },
+                          "url": { "type": "string" },
+                          "bottle_price_inr": { "type": "number", "nullable": true },
+                          "lowest_decant_price_inr": { "type": "number", "nullable": true },
+                          "rating": { "type": "number", "nullable": true },
+                          "seller_count": { "type": "integer" },
+                          "accords": { "type": "array", "items": { "type": "string" } },
+                          "day_night": { "type": "string", "nullable": true }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
