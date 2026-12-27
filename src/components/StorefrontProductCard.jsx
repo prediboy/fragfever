@@ -177,13 +177,31 @@ export default function StorefrontProductCard({
           >
             {fragrance.name}
           </h3>
+
+          {/* Fragrantica Conversion Signals (Accords + Season/Longevity) */}
+          {(Array.isArray(fragrance.accords) && fragrance.accords.length > 0) && (
+            <div className="flex flex-wrap items-center gap-1 pt-0.5">
+              {fragrance.accords.slice(0, 3).map((acc) => {
+                const label = typeof acc === 'string' ? acc : acc?.name;
+                if (!label) return null;
+                return (
+                  <span
+                    key={label}
+                    className="px-2 py-0.5 rounded-full bg-[#FAF8F5] border border-[#EAE5DC] text-[10px] text-[#5E574E] capitalize"
+                  >
+                    {label}
+                  </span>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Variants & Quick Add */}
         <div className="space-y-2.5 pt-2 border-t border-[#F0ECE3]">
           {variants.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
-              {variants.slice(0, 3).map((v, idx) => (
+              {variants.slice(0, 6).map((v, idx) => (
                 <button
                   key={v.key}
                   type="button"

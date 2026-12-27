@@ -151,6 +151,36 @@ export default function StorefrontProductModal({
                 </p>
               </div>
 
+              {/* Fragrantica Performance & Wearability Badges */}
+              {(fragrance.primary_season || fragrance.longevity || fragrance.sillage || fragrance.dna_inspiration) && (
+                <div className="grid grid-cols-2 gap-2">
+                  {fragrance.primary_season && (
+                    <div className="px-2.5 py-1.5 rounded-lg bg-[#FAF8F5] border border-[#EAE5DC]">
+                      <div className="text-[10px] uppercase tracking-wider text-[#8B8275]">Best Season</div>
+                      <div className="text-xs font-semibold text-[#181412] leading-snug">{fragrance.primary_season}</div>
+                    </div>
+                  )}
+                  {fragrance.longevity && (
+                    <div className="px-2.5 py-1.5 rounded-lg bg-[#FAF8F5] border border-[#EAE5DC]">
+                      <div className="text-[10px] uppercase tracking-wider text-[#8B8275]">Longevity</div>
+                      <div className="text-xs font-semibold text-[#181412] leading-snug">{fragrance.longevity}</div>
+                    </div>
+                  )}
+                  {fragrance.sillage && (
+                    <div className="px-2.5 py-1.5 rounded-lg bg-[#FAF8F5] border border-[#EAE5DC]">
+                      <div className="text-[10px] uppercase tracking-wider text-[#8B8275]">Projection</div>
+                      <div className="text-xs font-semibold text-[#181412] leading-snug">{fragrance.sillage}</div>
+                    </div>
+                  )}
+                  {fragrance.dna_inspiration && (
+                    <div className="col-span-2 px-2.5 py-1.5 rounded-lg bg-[#F6ECEE] border border-[#EBD8DC]">
+                      <span className="text-[10px] uppercase tracking-wider text-[#6D1A2B] font-semibold">Scent DNA / Vibe: </span>
+                      <span className="text-xs font-semibold text-[#181412]">{fragrance.dna_inspiration}</span>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Variant Selector */}
               {variants.length > 0 && (
                 <div className="space-y-2">
