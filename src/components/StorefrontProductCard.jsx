@@ -2,32 +2,56 @@ import React, { useMemo, useState } from 'react';
 import { Heart, Star, Check, ShoppingBag } from 'lucide-react';
 
 /**
- * Extracts FragFever's sellable bottle variants (Retail / Tester / Partial) from Supabase row.
+ * Extracts FragFever's sellable bottle & decant variants from Supabase row.
  */
 export function getFragFeverVariants(fragrance) {
   const variants = [];
-  if (!fragrance || !Array.isArray(fragrance.community_sellers)) return variants;
+  if (!fragrance) return variants;
 
-  for (const s of fragrance.community_sellers) {
-    if (s.seller_id !== 'fragfever') continue;
-    const price = Number(s.price);
-    if (!price || Number.isNaN(price) || price <= 0) continue;
+  if (Array.isArray(fragrance.community_sellers)) {
+    for (const s of fragrance.community_sellers) {
+      if (s.seller_id !== 'fragfever') continue;
+      const price = Number(s.price);
+      if (!price || Number.isNaN(price) || price <= 0) continue;
 
-    const isPartial = !!(s.is_partial || (s.size && /partial/i.test(s.size)));
-    const isTester = !isPartial && !!(s.is_tester || (s.size && /tester/i.test(s.size)));
-    const format = isPartial ? 'partial' : (isTester ? 'tester' : 'retail');
-    const rawSize = s.size ? String(s.size).trim() : (isTester ? 'Tester' : '100ml Retail');
+      const isPartial = !!(s.is_partial || (s.size && /partial/i.test(s.size)));
+      const isTester = !isPartial && !!(s.is_tester || (s.size && /tester/i.test(s.size)));
+      const format = isPartial ? 'partial' : (isTester ? 'tester' : 'retail');
+      const rawSize = s.size ? String(s.size).trim() : (isTester ? 'Tester' : '100ml Retail');
 
-    variants.push({
-      key: `${fragrance.id}-${format}-${rawSize}-${price}`,
-      label: rawSize,
-      shortLabel: isTester ? 'Tester' : rawSize.replace(/\s*Retail\s*Bottle/i, '').trim() || 'Retail',
-      price,
-      format,
-      isTester,
-      isPartial,
-      whatsapp: s.whatsapp || '',
-    });
+      variants.push({
+        key: `${fragrance.id}-${format}-${rawSize}-${price}`,
+        label: rawSize,
+        shortLabel: isTester ? 'Tester' : rawSize.replace(/\s*Retail\s*Bottle/i, '').trim() || 'Retail',
+        price,
+        format,
+        isTester,
+        isPartial,
+        isDecant: false,
+        whatsapp: s.whatsapp || '',
+      });
+    }
+  }
+
+  if (Array.isArray(fragrance.community_decants)) {
+    for (const d of fragrance.community_decants) {
+      if (d.seller_id !== 'fragfever' || !d.sizes || typeof d.sizes !== 'object') continue;
+      for (const [sz, rawPrice] of Object.entries(d.sizes)) {
+        const price = Number(rawPrice);
+        if (!price || Number.isNaN(price) || price <= 0) continue;
+        variants.push({
+          key: `${fragrance.id}-decant-${sz}-${price}`,
+          label: `${sz} Decant`,
+          shortLabel: sz,
+          price,
+          format: 'decant',
+          isTester: false,
+          isPartial: false,
+          isDecant: true,
+          whatsapp: d.whatsapp || '',
+        });
+      }
+    }
   }
 
   variants.sort((a, b) => a.price - b.price);
@@ -91,7 +115,12 @@ export default function StorefrontProductCard({
             Tester
           </span>
         )}
-        {!activeVariant?.isTester && fragrance?.is_new_arrival && (
+        {!activeVariant?.isTester && activeVariant?.isDecant && (
+          <span className="absolute top-3 left-3 z-10 px-2.5 py-0.5 rounded-full bg-[#1B4332] text-white text-[10px] font-semibold tracking-wider uppercase">
+            Decant
+          </span>
+        )}
+        {!activeVariant?.isTester && !activeVariant?.isDecant && fragrance?.is_new_arrival && (
           <span className="absolute top-3 left-3 z-10 px-2.5 py-0.5 rounded-full bg-[#6D1A2B] text-white text-[10px] font-semibold tracking-wider uppercase">
             New
           </span>

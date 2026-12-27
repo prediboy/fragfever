@@ -24,6 +24,7 @@ const COLLECTION_PILLS = [
   { id: 'all', label: 'All Perfumes' },
   { id: 'her', label: 'For Her' },
   { id: 'retail', label: 'Full Bottles' },
+  { id: 'decant', label: 'Decants' },
   { id: 'tester', label: 'Testers' },
   { id: 'new', label: 'New Arrivals' },
 ];
@@ -108,7 +109,8 @@ export default function App() {
   const formats = useMemo(() => {
     if (activeCollection === 'tester') return ['tester'];
     if (activeCollection === 'retail') return ['retail'];
-    return ['retail', 'tester', 'partial'];
+    if (activeCollection === 'decant') return ['decant'];
+    return ['retail', 'tester', 'partial', 'decant'];
   }, [activeCollection]);
 
   const feminineOnly = activeCollection === 'her';
@@ -628,8 +630,9 @@ export default function App() {
               <div className="text-xs font-semibold text-[#4A443C]">Format</div>
               <div className="space-y-1.5 text-xs">
                 {[
-                  { id: 'all', label: 'All Bottles & Testers' },
+                  { id: 'all', label: 'All Bottles, Decants & Testers' },
                   { id: 'retail', label: 'Full Retail Bottles' },
+                  { id: 'decant', label: 'Decants' },
                   { id: 'tester', label: 'Tester Units' },
                 ].map((opt) => (
                   <button
